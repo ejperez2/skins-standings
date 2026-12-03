@@ -1961,11 +1961,12 @@ if (is.null(h) || nrow(h) == 0) {
 
     # Tiers (max-T). The tiered column is the average, over every daily projection in the window, of each team's miss on the games
     # after that projection, so the number you read (and the bold best) is the number tested. A source is Tier 2 only if its gap to the
-    # best source beats the largest gap that luck produces across ALL the comparisons at once (studentized max-T bootstrap over teams,
+    # best source (in wins, raw) beats the largest gap that luck produces across ALL the comparisons at once (max-T bootstrap over teams,
     # 2,000 resamples, 95%). Testing every source against a best source picked from the same data, one at a time, called ~3 of 9 sources
     # Tier 2 even when all were equally good. Every source is graded on the same snapshots and the same teams.
     tier_key <- if (enough[["last30"]]) "last30" else "opening"
     tier_of <- setNames(rep(NA_integer_, nrow(acc)), acc$key)
+    p_best <- setNames(rep(NA_real_, nrow(acc)), acc$key)   # chance each source is the most accurate, over resamples of the teams
     start_of <- function(x) if (tier_key == "opening" && x %in% names(late_start)) late_start[[x]]$date else windows[[tier_key]]
     tier_keys <- intersect(acc$key[!is.na(acc[[tier_key]])], names(h))   # includes the baseline (shown, never tiered)
     if (length(tier_keys) >= 2) {
@@ -1992,25 +1993,30 @@ if (is.null(h) || nrow(h) == 0) {
           Mm <- as.matrix(M[, tier_keys])
           acc[[tier_key]][match(tier_keys, acc$key)] <- unname(colMeans(Mm))   # the column now IS the tested number
           tk <- setdiff(tier_keys, "baseline")
-          best_k <- tk[which.min(colMeans(Mm[, tk, drop = FALSE]))]
-          others <- setdiff(tk, best_k)
-          tier_of[best_k] <- 1L
-          if (length(others) >= 1) {
-            G <- Mm[, others, drop = FALSE] - Mm[, best_k]   # per-team gap to the best, one column per other source
-            n <- nrow(G)
+          if (length(tk) >= 2) {
+            best_k <- tk[which.min(colMeans(Mm[, tk, drop = FALSE]))]
+            others <- setdiff(tk, best_k)
+            n <- nrow(Mm)
             set.seed(2026)   # fixed seed: the tiers must not flicker between refreshes
-            bm <- t(matrix(replicate(2000, colMeans(G[sample.int(n, n, replace = TRUE), , drop = FALSE])), nrow = length(others)))
-            obs <- colMeans(G)
-            se <- pmax(apply(bm, 2, sd), 1e-9)
-            tmax <- apply(sweep(sweep(bm, 2, obs, "-"), 2, se, "/"), 1, max)
-            crit <- unname(quantile(tmax, 0.95))
-            tier_of[others] <- ifelse(obs / se > crit, 2L, 1L)
+            # 2,000 resamples of the teams: every source's average miss in each resample (one row per resample)
+            bm_all <- t(matrix(apply(matrix(sample.int(n, n * 2000, replace = TRUE), nrow = 2000), 1,
+                                     function(i) colMeans(Mm[i, tk, drop = FALSE])), nrow = length(tk)))
+            colnames(bm_all) <- tk
+            p_best[tk] <- tabulate(max.col(-bm_all, ties.method = "first"), length(tk)) / nrow(bm_all)
+            # Tier 2: the raw gap to the best (in wins) beats the 95th percentile of the LARGEST gap that luck produces
+            # across all the sources at once (max-T over the resamples, centred on the observed gaps)
+            obs <- colMeans(Mm[, others, drop = FALSE]) - mean(Mm[, best_k])
+            gaps_b <- bm_all[, others, drop = FALSE] - bm_all[, best_k]
+            luck <- unname(quantile(apply(sweep(gaps_b, 2, obs, "-"), 1, max), 0.95))
+            tier_of[best_k] <- 1L
+            tier_of[others] <- ifelse(obs > luck, 2L, 1L)
           }
         }
       }
     }
     acc <- acc %>% arrange(coalesce(last30, opening))
     acc$tier <- unname(tier_of[acc$key])
+    acc$p_best <- unname(p_best[acc$key])
 
     # Bold the best source (baseline excluded) in each column
     fmt_col <- function(x, keys) {
@@ -2024,15 +2030,16 @@ if (is.null(h) || nrow(h) == 0) {
                 common = fmt_col(common, key),
                 last30 = fmt_col(last30, key),
                 weight,
+                p_best = if_else(is.na(p_best), "&ndash;", if_else(p_best < 0.005, "&lt;1%", sprintf("%.0f%%", 100 * p_best))),
                 tier = case_when(is.na(tier) ~ "&ndash;",
                                  tier == 1L ~ "Tier 1",
                                  TRUE ~ "<span style='color:var(--sk-muted)'>Tier 2</span>"))
 
     raw_html("<div class=\"sk-tablewrap\"><table class=\"sk-table\" data-quarto-disable-processing=\"true\"><thead><tr>",
              "<th>Source</th><th>Since opening</th><th>", if (common_ok) paste("Since", format(common_start, "%b %d")) else "Since all tracked",
-             "</th><th>Last 30 days</th><th>Weight</th><th>Tier</th></tr></thead><tbody>",
-             paste(sprintf("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>",
-                           acc_display$Source, acc_display$opening, acc_display$common, acc_display$last30, acc_display$weight, acc_display$tier), collapse = ""),
+             "</th><th>Last 30 days</th><th>Weight</th><th>Tier</th><th>Chance best</th></tr></thead><tbody>",
+             paste(sprintf("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>",
+                           acc_display$Source, acc_display$opening, acc_display$common, acc_display$last30, acc_display$weight, acc_display$tier, acc_display$p_best), collapse = ""),
              "</tbody></table></div>")
     raw_html("<details class=\"sk-more\"><summary>About these numbers</summary>")
     acc_p(sprintf(paste0("Average miss in wins per team, grading only games played <i>after</i> each projection was saved ",
@@ -2054,8 +2061,9 @@ if (is.null(h) || nrow(h) == 0) {
                  "from the best one (the bold number); <b>Tier 2</b> sources are behind the best by more than luck explains. ",
                  "The ", if (tier_key == "last30") "last-30-days" else "since-opening", " column is the average over every daily projection in that stretch, ",
                  "each graded on the games after it (not just the first day), so the number you read is the number tested. ",
-                 "Luck is judged across all the comparisons at once: 2,000 reshuffles of the teams, and a gap counts only if it beats the biggest gap luck produces ",
-                 "anywhere among the sources in 95% of them. That is deliberately strict: comparing each source to a best picked from the same data otherwise flags sources by chance. ",
+                 "Luck is judged across all the comparisons at once: the teams are reshuffled 2,000 times, and a source is Tier 2 only if it trails the best by more wins ",
+                 "than the biggest gap luck produces anywhere among the sources in 95% of reshuffles. That is deliberately strict: comparing each source to a best picked from the same data otherwise flags sources by chance. ",
+                 "<b>Chance best</b> is the share of those reshuffles in which the source had the lowest miss: a plain read of how settled the ranking is. ",
                  "A dash means too few teams to judge. Most sources land in Tier 1 early; the split sharpens as games pile up."), 13)
     if (max(sapply(scores, function(x) if (is.null(x)) 0 else x$games[1])) < 20)
       acc_p("Early-season sample: with only about 10 games per team, gaps of a few hundredths between sources are mostly noise. Read it as a rough first look; it firms up as games pile up.", 13)
@@ -2120,9 +2128,9 @@ if (is.null(h) || nrow(h) == 0) {
     }))
     if (nrow(trend) > 0 && length(unique(trend$date)) > 1) {
       trend <- trend %>% filter(source != "baseline") %>% mutate(Source = factor(ACC_SOURCES[source], levels = ACC_SOURCES))
-      # Zoom to the pack: a source whose latest gap is more than 0.5 wins is drawn off the top and named in the caption instead
+      # Zoom to the pack: a source whose latest gap is more than 0.3 wins is drawn off the top (the axis is fixed at -0.1 to +0.3) and named in the caption instead
       last_gap <- trend %>% group_by(source) %>% filter(date == max(date)) %>% ungroup()
-      far <- last_gap %>% filter(gap > 0.5)
+      far <- last_gap %>% filter(gap > 0.3)
       pack <- trend %>% filter(!source %in% far$source)
       ylim <- range(c(0, pack$gap)); ylim <- ylim + c(-1, 1) * 0.08 * max(diff(ylim), 0.1)
       base_gap <- with(score_window(pick_start(latest - 30) %>% { if (is.na(.) || . < opening) opening else . }, latest),
@@ -2497,7 +2505,8 @@ raw_html(
     var y0 = yt[0], y1 = yt[yt.length - 1];
     var X = function (x) { return m.l + (x1 === x0 ? 0.5 : (x - x0) / (x1 - x0)) * (W - m.l - m.r); };
     var Y = function (v) { var f = (v - y0) / ((y1 - y0) || 1); return m.t + (o.rev ? f : 1 - f) * (Hh - m.t - m.b); };
-    var svg = '<svg width="' + W + '" height="' + Hh + '" viewBox="0 0 ' + W + " " + Hh + '" role="img">';
+    var svg = '<svg width="' + W + '" height="' + Hh + '" viewBox="0 0 ' + W + " " + Hh + '" role="img">' +
+      (o.clip ? '<clipPath id="sk-clip"><rect x="' + m.l + '" y="' + m.t + '" width="' + (W - m.l - m.r) + '" height="' + (Hh - m.t - m.b) + '"/></clipPath>' : "");
     yt.forEach(function (t) {
       svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="' + (o.zero && t === 0 ? "#888" : "#3a3a3a") + '"/>' +
         '<text x="' + (m.l - 6) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + o.tick(t) + "</text>";
@@ -2507,7 +2516,7 @@ raw_html(
     });
     ser.forEach(function (s) {
       var d = s.pts.map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join("");
-      svg += '<path d="' + d + '" fill="none" stroke="' + s.c + '" stroke-width="' + s.w + '" stroke-linejoin="round" stroke-linecap="round"' + (s.dash ? ' stroke-dasharray="' + s.dash + '"' : "") + "/>";
+      svg += '<path d="' + d + '"' + (o.clip ? ' clip-path="url(#sk-clip)"' : "") + ' fill="none" stroke="' + s.c + '" stroke-width="' + s.w + '" stroke-linejoin="round" stroke-linecap="round"' + (s.dash ? ' stroke-dasharray="' + s.dash + '"' : "") + "/>";
       if (s.dots) s.pts.forEach(function (p) { svg += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="3.5" fill="' + s.c + '" stroke="#2b2b2b" stroke-width="1.5"/>'; });
     });
     svg += '<line class="sk-xh" y1="' + m.t + '" y2="' + (Hh - m.b) + '" stroke="#888" visibility="hidden"/>' +
@@ -2583,7 +2592,7 @@ raw_html(
       if (fold && !fold.open) return;
       var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), xt = [];
       for (var k = 0; k <= 3; k++) { var d = Math.round(lo + (hi - lo) * k / 3); if (!xt.length || xt[xt.length - 1][0] !== d) xt.push([d, dayLbl(d)]); }
-      line(plot, ser, { fmt: sg, tick: sg, zero: true, xt: xt, tipTitle: dayLbl });
+      line(plot, ser, { fmt: sg, tick: sg, zero: true, yt: [-0.1, 0, 0.1, 0.2, 0.3], clip: true, xt: xt, tipTitle: dayLbl });
     });
   })();
 
