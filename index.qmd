@@ -1959,40 +1959,57 @@ if (is.null(h) || nrow(h) == 0) {
       filter(!(is.na(opening) & is.na(last30) & is.na(common))) %>%
       arrange(coalesce(last30, opening))
 
-    # Tiers: is a source's gap to the best source bigger than luck? Every daily projection in the window is graded on the
-    # games after it, each team's gap is averaged over those snapshots, then the teams are resampled 2,000 times; a source drops
-    # to Tier 2 only if it is behind the best in at least 95% of resamples. Compared over the same games for both sources.
+    # Tiers (max-T). The tiered column is the average, over every daily projection in the window, of each team's miss on the games
+    # after that projection, so the number you read (and the bold best) is the number tested. A source is Tier 2 only if its gap to the
+    # best source beats the largest gap that luck produces across ALL the comparisons at once (studentized max-T bootstrap over teams,
+    # 2,000 resamples, 95%). Testing every source against a best source picked from the same data, one at a time, called ~3 of 9 sources
+    # Tier 2 even when all were equally good. Every source is graded on the same snapshots and the same teams.
     tier_key <- if (enough[["last30"]]) "last30" else "opening"
     tier_of <- setNames(rep(NA_integer_, nrow(acc)), acc$key)
-    vals <- setNames(acc[[tier_key]], acc$key)
-    vals <- vals[names(vals) != "baseline" & !is.na(vals)]
-    if (length(vals) >= 2) {
-      best_k <- names(which.min(vals))
-      set.seed(2026)   # fixed seed: the tiers must not flicker between refreshes
-      for (k in names(vals)) {
-        if (k == best_k) { tier_of[k] <- 1L; next }
-        start_of <- function(x) if (tier_key == "opening" && x %in% names(late_start)) late_start[[x]]$date else windows[[tier_key]]
-        from_k <- max(start_of(k), start_of(best_k))   # same games for both: from the later of their two start dates
-        both <- ave(as.numeric(!is.na(h[[k]]) & !is.na(h[[best_k]])), h$date, FUN = sum)   # a snapshot where both have projections
-        ok_dates <- h$date[both >= TIER_MIN_TEAMS & h$date >= from_k]
-        if (length(ok_dates) == 0) next
-        # Grade every daily projection in the window, not just the first one: each snapshot's projection vs the games
-        # played after it. The sources' updates differ day to day, so this uses far more of the evidence than one start date.
-        gaps <- lapply(sort(unique(ok_dates)), function(d0) {
-          mk <- team_miss(k, d0); mb <- team_miss(best_k, d0)
-          if (is.null(mk) || is.null(mb) || length(mk) == 0) return(NULL)
-          common <- intersect(names(mk), names(mb))
-          if (length(common) < TIER_MIN_TEAMS || mean(window_cache(d0)$played) < MIN_GAMES) return(NULL)
-          tibble(team = common, gap = mk[common] - mb[common])
-        })
-        gaps <- bind_rows(gaps)
-        if (nrow(gaps) == 0) next
-        gap <- tapply(gaps$gap, gaps$team, mean)   # each team's average gap across the snapshots
-        if (length(gap) < TIER_MIN_TEAMS) next
-        boot <- replicate(2000, mean(sample(gap, replace = TRUE)))
-        tier_of[k] <- if (unname(quantile(boot, 0.05)) > 0) 2L else 1L
+    start_of <- function(x) if (tier_key == "opening" && x %in% names(late_start)) late_start[[x]]$date else windows[[tier_key]]
+    tier_keys <- intersect(acc$key[!is.na(acc[[tier_key]])], names(h))   # includes the baseline (shown, never tiered)
+    if (length(tier_keys) >= 2) {
+      from_all <- Reduce(max, lapply(tier_keys, start_of))
+      snap_dates <- sort(unique(h$date[h$date >= from_all & h$date < latest]))
+      snap_ok <- vapply(snap_dates, function(d0) {
+        hd <- h[h$date == d0, tier_keys, drop = FALSE]
+        isTRUE(all(colSums(!is.na(hd)) >= TIER_MIN_TEAMS)) && isTRUE(mean(window_cache(d0)$played) >= MIN_GAMES)
+      }, logical(1))
+      snap_dates <- snap_dates[snap_ok]
+      miss_long <- bind_rows(lapply(snap_dates, function(d0) {
+        ms <- lapply(tier_keys, team_miss, from_date = d0)
+        if (any(vapply(ms, is.null, logical(1)))) return(NULL)
+        common <- Reduce(intersect, lapply(ms, names))
+        if (length(common) < TIER_MIN_TEAMS) return(NULL)
+        tibble(team = rep(common, times = length(tier_keys)), key = rep(tier_keys, each = length(common)),
+               miss = unlist(lapply(ms, function(m) unname(m[common]))))
+      }))
+      if (nrow(miss_long) > 0) {
+        M <- miss_long %>% group_by(team, key) %>% summarise(miss = mean(miss), .groups = "drop") %>%
+          pivot_wider(names_from = key, values_from = miss)
+        M <- M[complete.cases(M[, tier_keys]), ]
+        if (nrow(M) >= TIER_MIN_TEAMS) {
+          Mm <- as.matrix(M[, tier_keys])
+          acc[[tier_key]][match(tier_keys, acc$key)] <- unname(colMeans(Mm))   # the column now IS the tested number
+          tk <- setdiff(tier_keys, "baseline")
+          best_k <- tk[which.min(colMeans(Mm[, tk, drop = FALSE]))]
+          others <- setdiff(tk, best_k)
+          tier_of[best_k] <- 1L
+          if (length(others) >= 1) {
+            G <- Mm[, others, drop = FALSE] - Mm[, best_k]   # per-team gap to the best, one column per other source
+            n <- nrow(G)
+            set.seed(2026)   # fixed seed: the tiers must not flicker between refreshes
+            bm <- t(matrix(replicate(2000, colMeans(G[sample.int(n, n, replace = TRUE), , drop = FALSE])), nrow = length(others)))
+            obs <- colMeans(G)
+            se <- pmax(apply(bm, 2, sd), 1e-9)
+            tmax <- apply(sweep(sweep(bm, 2, obs, "-"), 2, se, "/"), 1, max)
+            crit <- unname(quantile(tmax, 0.95))
+            tier_of[others] <- ifelse(obs / se > crit, 2L, 1L)
+          }
+        }
       }
     }
+    acc <- acc %>% arrange(coalesce(last30, opening))
     acc$tier <- unname(tier_of[acc$key])
 
     # Bold the best source (baseline excluded) in each column
@@ -2019,7 +2036,7 @@ if (is.null(h) || nrow(h) == 0) {
              "</tbody></table></div>")
     raw_html("<details class=\"sk-more\"><summary>About these numbers</summary>")
     acc_p(sprintf(paste0("Average miss in wins per team, grading only games played <i>after</i> each projection was saved ",
-                         "(opening night: %s, %s games per team; last 30 days: %s). Lower is better; best source in bold. ",
+                         "(opening night: %s, %s games per team; last 30 days: %s). Lower is better; best source in bold. The tiered column averages every daily projection in its window. ",
                          "The .500 baseline shows how much the projections beat a coin flip."),
                   format(opening, "%b %d"), games_txt[["opening"]],
                   if (enough[["last30"]]) sprintf("since %s, %s games per team", format(last30, "%b %d"), games_txt[["last30"]])
@@ -2034,9 +2051,11 @@ if (is.null(h) || nrow(h) == 0) {
                            "That is the fairest side-by-side: the since-opening column gives the sources added later (*) fewer, easier games."),
                     format(common_start, "%b %d")), 13)
     acc_p(paste0("<b>Tiers:</b> with only 30 teams and a few weeks of games, small gaps are luck. <b>Tier 1</b> sources cannot be told apart ",
-                 "from the best one (the bold number); <b>Tier 2</b> sources are behind the best by more than luck explains (behind in 95% of 2,000 reshuffles of the teams). ",
-                 "Tiers rank the ", if (tier_key == "last30") "last 30 days" else "since-opening", " column, but the test grades every daily projection in that stretch ",
-                 "on the games after it, not just the first one, so a source that keeps missing day after day separates sooner. ",
+                 "from the best one (the bold number); <b>Tier 2</b> sources are behind the best by more than luck explains. ",
+                 "The ", if (tier_key == "last30") "last-30-days" else "since-opening", " column is the average over every daily projection in that stretch, ",
+                 "each graded on the games after it (not just the first day), so the number you read is the number tested. ",
+                 "Luck is judged across all the comparisons at once: 2,000 reshuffles of the teams, and a gap counts only if it beats the biggest gap luck produces ",
+                 "anywhere among the sources in 95% of them. That is deliberately strict: comparing each source to a best picked from the same data otherwise flags sources by chance. ",
                  "A dash means too few teams to judge. Most sources land in Tier 1 early; the split sharpens as games pile up."), 13)
     if (max(sapply(scores, function(x) if (is.null(x)) 0 else x$games[1])) < 20)
       acc_p("Early-season sample: with only about 10 games per team, gaps of a few hundredths between sources are mostly noise. Read it as a rough first look; it firms up as games pile up.", 13)
