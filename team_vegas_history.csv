@@ -47,7 +47,7 @@
 "Atlanta Hawks",43.9166666666667,2026-12-02,TRUE
 "Atlanta Hawks",43.75,2026-12-03,TRUE
 "Atlanta Hawks",43.75,2026-12-04,TRUE
-"Atlanta Hawks",43.75,2026-12-05,TRUE
+"Atlanta Hawks",43.875,2026-12-05,TRUE
 "Boston Celtics",50.000002,2026-10-19,TRUE
 "Boston Celtics",52,2026-10-20,TRUE
 "Boston Celtics",51.875,2026-10-21,TRUE
@@ -336,7 +336,7 @@
 "Dallas Mavericks",40.0625,2026-12-02,TRUE
 "Dallas Mavericks",39.875,2026-12-03,TRUE
 "Dallas Mavericks",39.875,2026-12-04,TRUE
-"Dallas Mavericks",40.3333333333333,2026-12-05,TRUE
+"Dallas Mavericks",39.75,2026-12-05,TRUE
 "Denver Nuggets",49,2026-10-19,TRUE
 "Denver Nuggets",48.3333333333333,2026-10-20,TRUE
 "Denver Nuggets",48.375,2026-10-21,TRUE
@@ -816,7 +816,7 @@
 "Milwaukee Bucks",20.75,2026-12-02,TRUE
 "Milwaukee Bucks",21.0625,2026-12-03,TRUE
 "Milwaukee Bucks",21.1875,2026-12-04,TRUE
-"Milwaukee Bucks",21.1666666666667,2026-12-05,TRUE
+"Milwaukee Bucks",21.1875,2026-12-05,TRUE
 "Minnesota Timberwolves",48.000001,2026-10-19,TRUE
 "Minnesota Timberwolves",48.3333333333333,2026-10-20,TRUE
 "Minnesota Timberwolves",48.3333333333333,2026-10-21,TRUE
@@ -1105,7 +1105,7 @@
 "Philadelphia 76ers",53.25,2026-12-02,TRUE
 "Philadelphia 76ers",53.6875,2026-12-03,TRUE
 "Philadelphia 76ers",53.6875,2026-12-04,TRUE
-"Philadelphia 76ers",53.5,2026-12-05,TRUE
+"Philadelphia 76ers",53.3125,2026-12-05,TRUE
 "Phoenix Suns",38.5,2026-10-19,TRUE
 "Phoenix Suns",39.3333333333333,2026-10-20,TRUE
 "Phoenix Suns",39.25,2026-10-21,TRUE
@@ -1201,7 +1201,7 @@
 "Portland Trail Blazers",50.3333333333333,2026-12-02,TRUE
 "Portland Trail Blazers",50,2026-12-03,TRUE
 "Portland Trail Blazers",50.125,2026-12-04,TRUE
-"Portland Trail Blazers",50.1666666666667,2026-12-05,TRUE
+"Portland Trail Blazers",50.125,2026-12-05,TRUE
 "Sacramento Kings",21.000001,2026-10-19,TRUE
 "Sacramento Kings",20.8333333333333,2026-10-20,TRUE
 "Sacramento Kings",20.875,2026-10-21,TRUE
@@ -1297,7 +1297,7 @@
 "San Antonio Spurs",60.875,2026-12-02,TRUE
 "San Antonio Spurs",61,2026-12-03,TRUE
 "San Antonio Spurs",61,2026-12-04,TRUE
-"San Antonio Spurs",60.75,2026-12-05,TRUE
+"San Antonio Spurs",61,2026-12-05,TRUE
 "Toronto Raptors",45.999999,2026-10-19,TRUE
 "Toronto Raptors",46.6666666666667,2026-10-20,TRUE
 "Toronto Raptors",46.6666666666667,2026-10-21,TRUE
