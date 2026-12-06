@@ -2086,7 +2086,7 @@ if (is.null(h) || nrow(h) == 0) {
     comps <- function(n, k) if (k == 1) matrix(n, 1, 1) else do.call(rbind, lapply(0:n, function(i) cbind(i, comps(n - i, k - 1))))
     sw <- NULL
     if (length(cand) >= 2) {
-      all_cov <- if (exists("common_dates")) common_dates[common_dates >= windows[[key_w]]] else as.Date(character())
+      all_cov <- if (exists("common_dates")) common_dates else as.Date(character())   # same window as the since-all-tracked column and Gap to best
       # Scored exactly like "Gap to best": squared miss, averaged per team over every daily projection since the window start
       # and graded on the games after each, shown as root-mean-square. (The old version used one snapshot and absolute miss,
       # so its best mix could disagree with the table.)
@@ -2124,7 +2124,7 @@ if (is.null(h) || nrow(h) == 0) {
       acc_p(sprintf(paste0("<b>Suggested weights</b> (best fit across all %d sources, graded since %s, about %.0f games per team): %s &mdash; ",
                            "miss %.2f vs %.2f for the Weighted Average (current weights: %s) and %.2f averaging all %d equally. ",
                            "Scored the same way as the Gap to best column (root-mean-square miss, averaging every daily projection since %s), ",
-                           "and only over the games since %s, when every source had a projection, so the numbers differ from the table's since-opening column."),
+                           "over the same window as the Since %s column (the first day every source had a projection). It is a root-mean-square miss, so it reads higher than that column's plain average."),
                     length(cand), format(min(all_cov), "%b %d"), mean(played_n),
                     fmt_w(best_w), min(grid_miss), sw[ng + 1], fmt_w(cur_w),
                     sw[ng + 2], length(cand), format(min(all_cov), "%b %d"), format(min(all_cov), "%b %d")), 13)
@@ -2168,7 +2168,7 @@ if (is.null(h) || nrow(h) == 0) {
         group_map(~ list(n = as.character(.y$Source), c = unname(acc_cols[as.character(.y$Source)]), d = format(.x$date), v = round(.x$gap, 3)))
       acc_json <- jsonlite::toJSON(list(ser = acc_ser), auto_unbox = TRUE, na = "null")
       raw_html("<div id=\"sk-acc\"><div class=\"sk-cttl\">30-day miss vs the Weighted Average</div>",
-               "<p class=\"sk-cdsc\">Below the zero line = more accurate than our blend. Wins per team.</p>",
+               "<p class=\"sk-cdsc\">Below the zero line = more accurate than our blend. Wins per team. Hover a line to thicken it; click it to keep it thick and hide the tooltip, click again to release.</p>",
                "<div class=\"sk-cleg\" id=\"sk-acc-leg\"></div><div class=\"sk-plot\" id=\"sk-acc-plot\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
                if (length(off_txt)) paste0("<p class=\"sk-note\">Off the chart (latest): ", paste(off_txt, collapse = "; "), "</p>"),
                "</div><script type=\"application/json\" id=\"sk-acc-data\">", acc_json, "</script>")
@@ -2549,7 +2549,7 @@ raw_html(
     host.innerHTML = svg + '<div class="sk-tip" hidden></div>';
     var hit = host.querySelector(".sk-hit"), xh = host.querySelector(".sk-xh"), tip = host.querySelector(".sk-tip");
     // o.hover: the line nearest the pointer (within 18px) is drawn thicker and moved to the front
-    var paths = host.querySelectorAll(".sk-ln"), hov = -1;
+    var paths = host.querySelectorAll(".sk-ln"), hov = -1, pin = -1;   // click a line to pin it bold (tooltip hidden); click it again to release
     var setHover = function (i) {
       if (i === hov) return;
       if (hov >= 0) paths[hov].setAttribute("stroke-width", paths[hov].getAttribute("data-w"));
@@ -2571,6 +2571,7 @@ raw_html(
       return bi;
     };
     var show = function (e) {
+      if (o.hover && pin >= 0) { tip.hidden = true; xh.setAttribute("visibility", "hidden"); return; }
       if (o.hover) setHover(nearest(e));
       var px = e.clientX - host.getBoundingClientRect().left, best = null;
       xs.forEach(function (x) { if (best == null || Math.abs(X(x) - px) < Math.abs(X(best) - px)) best = x; });
@@ -2587,7 +2588,13 @@ raw_html(
     };
     hit.addEventListener("pointermove", show);
     hit.addEventListener("pointerdown", show);
-    hit.addEventListener("pointerleave", function () { setHover(-1); tip.hidden = true; xh.setAttribute("visibility", "hidden"); });
+    if (o.hover) hit.addEventListener("click", function (e) {
+      var i = nearest(e);
+      pin = (i >= 0 && i !== pin) ? i : -1;
+      setHover(pin);
+      if (pin < 0) show(e); else { tip.hidden = true; xh.setAttribute("visibility", "hidden"); }
+    });
+    hit.addEventListener("pointerleave", function () { setHover(pin); tip.hidden = true; xh.setAttribute("visibility", "hidden"); });
   }
   var jobs = [];
   var redraw = function () { jobs.forEach(function (f) { f(); }); };
