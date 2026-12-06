@@ -2083,31 +2083,51 @@ if (is.null(h) || nrow(h) == 0) {
     # on which all of them have one. Exhaustive: 43,758 mixes for 9 sources, all scored at once.
     key_w <- if (enough[["last30"]]) "last30" else "opening"
     cand <- common_cand
+    comps <- function(n, k) if (k == 1) matrix(n, 1, 1) else do.call(rbind, lapply(0:n, function(i) cbind(i, comps(n - i, k - 1))))
+    sw <- NULL
     if (length(cand) >= 2) {
-      all_cov <- if (length(common_cand) >= 2 && exists("common_dates")) common_dates[common_dates >= windows[[key_w]]] else as.Date(character())
-      d <- if (length(all_cov) > 0 && min(all_cov) < latest) window_detail(min(all_cov), latest) else NULL
-      if (!is.null(d)) d <- d %>% filter(if_all(all_of(cand), ~ !is.na(.x)))
-    } else d <- NULL
-    if (!is.null(d) && nrow(d) >= 20) {
-      comps <- function(n, k) if (k == 1) matrix(n, 1, 1) else do.call(rbind, lapply(0:n, function(i) cbind(i, comps(n - i, k - 1))))
+      all_cov <- if (exists("common_dates")) common_dates[common_dates >= windows[[key_w]]] else as.Date(character())
+      # Scored exactly like "Gap to best": squared miss, averaged per team over every daily projection since the window start
+      # and graded on the games after each, shown as root-mean-square. (The old version used one snapshot and absolute miss,
+      # so its best mix could disagree with the table.)
+      snaps <- all_cov[all_cov < latest]
+      cols <- c(cand, "weighted")
+      acc_sq <- NULL; acc_n <- NULL; played_n <- numeric()
       grid <- comps(10, length(cand)) / 10
-      colnames(grid) <- cand
-      P <- as.matrix(d[, cand])
-      scale_g <- d$played / (82 - d$g0)
-      grid_miss <- colMeans(abs(d$won - (P %*% t(grid) - d$wins) * scale_g))
-      miss_for <- function(w) mean(abs(d$won - (as.vector(P %*% w) - d$wins) * scale_g))
-      best_w <- grid[which.min(grid_miss), ]
+      Wm <- cbind(rbind(t(grid), 0),                                      # every 10% mix of the sources
+                  c(rep(0, length(cand)), 1),                             # the Weighted Average
+                  c(rep(1 / length(cand), length(cand)), 0))              # all sources equally
       cur_w <- setNames(rep(0, length(cand)), cand)
       cur_w[intersect(names(WEIGHTS), cand)] <- WEIGHTS[intersect(names(WEIGHTS), cand)] / sum(WEIGHTS[intersect(names(WEIGHTS), cand)])
+      for (dd in as.list(snaps)) {
+        dd <- as.Date(dd, origin = "1970-01-01")
+        d <- window_cache(dd)
+        d <- d[complete.cases(d[, cols]), ]
+        if (nrow(d) < 20 || mean(d$played) < MIN_GAMES) next
+        P <- as.matrix(d[, cols]); scale_g <- d$played / (82 - d$g0)
+        R <- (d$won - (P %*% Wm - d$wins) * scale_g)^2
+        if (is.null(acc_sq)) { acc_sq <- matrix(0, 30, ncol(Wm)); acc_n <- numeric(30); rownames(acc_sq) <- names(acc_n) <- sort(unique(h$team)) }
+        acc_sq[d$team, ] <- acc_sq[d$team, , drop = FALSE] + R; acc_n[d$team] <- acc_n[d$team] + 1
+        played_n <- c(played_n, mean(d$played))
+      }
+      if (!is.null(acc_sq) && sum(acc_n > 0) >= 20) {
+        ok <- acc_n > 0
+        sw <- sqrt(colMeans(acc_sq[ok, , drop = FALSE] / acc_n[ok]))
+      }
+    }
+    if (!is.null(sw)) {
+      ng <- nrow(grid)
+      grid_miss <- sw[seq_len(ng)]
+      best_w <- setNames(grid[which.min(grid_miss), ], cand)
       lbl <- gsub("&", "&amp;", ACC_SOURCES[cand], fixed = TRUE)
       fmt_w <- function(w) paste(sprintf("%s %.0f%%", lbl[w > 0], 100 * w[w > 0]), collapse = ", ")
       acc_p(sprintf(paste0("<b>Suggested weights</b> (best fit across all %d sources, graded since %s, about %.0f games per team): %s &mdash; ",
                            "miss %.2f vs %.2f for the Weighted Average (current weights: %s) and %.2f averaging all %d equally. ",
-                           "These cover only the games since %s, when every source had a projection, so they run lower than the since-opening column above. ",
-                           "With 30 teams and this few games the best mix is mostly luck, so gaps this small are not a reason to change the weights yet."),
-                    length(cand), format(min(all_cov), "%b %d"), mean(d$played),
-                    fmt_w(best_w), min(grid_miss), mean(abs(d$won - (d$weighted - d$wins) * scale_g)), fmt_w(cur_w),
-                    miss_for(rep(1 / length(cand), length(cand))), length(cand), format(min(all_cov), "%b %d")), 13)
+                           "Scored the same way as the Gap to best column (root-mean-square miss, averaging every daily projection since %s), ",
+                           "and only over the games since %s, when every source had a projection, so the numbers differ from the table's since-opening column."),
+                    length(cand), format(min(all_cov), "%b %d"), mean(played_n),
+                    fmt_w(best_w), min(grid_miss), sw[ng + 1], fmt_w(cur_w),
+                    sw[ng + 2], length(cand), format(min(all_cov), "%b %d"), format(min(all_cov), "%b %d")), 13)
     }
 
     # Trend: each source's 30-day miss as of each snapshot date, drawn as the gap to the Weighted Average on the same games.
@@ -2838,7 +2858,7 @@ raw_html(
       zero: function (o) { return o === "gap"; }, games: function () { return true; },
       fmt: function (v, o) { return (o === "gap" && v > 0 ? "+" : "") + v.toFixed(0); } },
     pct: { ttl: "Skins %", dsc: function () { return pctGap ? "Skins % minus the average of the players' skins %. Above zero means ahead of the average player." : "Share of games so far that earned a skin."; },
-      dom: function () { return pctGap ? null : [0.5, 0.8]; }, ticks: function () { return pctGap ? null : [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8]; },
+      dom: function () { return pctGap ? [-0.15, 0.15] : [0.5, 0.8]; }, ticks: function () { return pctGap ? [-0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15] : [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8]; },
       get: function (r, o, row) { if (!(r.pct > 0)) return null; return pctGap ? r.pct - avgOf(row, "pct") : r.pct; }, games: function () { return true; },
       zero: function () { return pctGap; },
       fmt: function (v) { return pctGap ? (v > 0 ? "+" : "") + (100 * v).toFixed(1) + " pts" : (100 * v).toFixed(1) + "%"; } },
