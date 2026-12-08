@@ -153,7 +153,7 @@
 "Brooklyn Nets",23.5625,2026-12-05,TRUE
 "Brooklyn Nets",23.5,2026-12-06,TRUE
 "Brooklyn Nets",23.5833333333333,2026-12-07,TRUE
-"Brooklyn Nets",23.875,2026-12-08,TRUE
+"Brooklyn Nets",23.9166666666667,2026-12-08,TRUE
 "Charlotte Hornets",38,2026-10-19,TRUE
 "Charlotte Hornets",37.875,2026-10-20,TRUE
 "Charlotte Hornets",37.875,2026-10-21,TRUE
@@ -204,7 +204,7 @@
 "Charlotte Hornets",32.5,2026-12-05,TRUE
 "Charlotte Hornets",32.5,2026-12-06,TRUE
 "Charlotte Hornets",32.5,2026-12-07,TRUE
-"Charlotte Hornets",32,2026-12-08,TRUE
+"Charlotte Hornets",32.0833333333333,2026-12-08,TRUE
 "Chicago Bulls",29.5,2026-10-19,TRUE
 "Chicago Bulls",29.25,2026-10-20,TRUE
 "Chicago Bulls",29.25,2026-10-21,TRUE
@@ -255,7 +255,7 @@
 "Chicago Bulls",27,2026-12-05,TRUE
 "Chicago Bulls",27,2026-12-06,TRUE
 "Chicago Bulls",27,2026-12-07,TRUE
-"Chicago Bulls",26.625,2026-12-08,TRUE
+"Chicago Bulls",26.5833333333333,2026-12-08,TRUE
 "Cleveland Cavaliers",46.999999,2026-10-19,TRUE
 "Cleveland Cavaliers",48,2026-10-20,TRUE
 "Cleveland Cavaliers",48.125,2026-10-21,TRUE
@@ -510,7 +510,7 @@
 "Golden State Warriors",41.8125,2026-12-05,TRUE
 "Golden State Warriors",41.9166666666667,2026-12-06,TRUE
 "Golden State Warriors",41.9166666666667,2026-12-07,TRUE
-"Golden State Warriors",42,2026-12-08,TRUE
+"Golden State Warriors",42.0833333333333,2026-12-08,TRUE
 "Houston Rockets",47.499999,2026-10-19,TRUE
 "Houston Rockets",48.3333333333333,2026-10-20,TRUE
 "Houston Rockets",48.3333333333333,2026-10-21,TRUE
@@ -612,7 +612,7 @@
 "Indiana Pacers",39.0625,2026-12-05,TRUE
 "Indiana Pacers",39,2026-12-06,TRUE
 "Indiana Pacers",39,2026-12-07,TRUE
-"Indiana Pacers",39.5,2026-12-08,TRUE
+"Indiana Pacers",39.4166666666667,2026-12-08,TRUE
 "Los Angeles Clippers",30.5,2026-10-19,TRUE
 "Los Angeles Clippers",28,2026-10-20,TRUE
 "Los Angeles Clippers",28,2026-10-21,TRUE
@@ -816,7 +816,7 @@
 "Miami Heat",46.5,2026-12-05,TRUE
 "Miami Heat",46.5,2026-12-06,TRUE
 "Miami Heat",46.5,2026-12-07,TRUE
-"Miami Heat",46.125,2026-12-08,TRUE
+"Miami Heat",46.1666666666667,2026-12-08,TRUE
 "Milwaukee Bucks",25,2026-10-19,TRUE
 "Milwaukee Bucks",25.8333333333333,2026-10-20,TRUE
 "Milwaukee Bucks",25.8333333333333,2026-10-21,TRUE
@@ -969,7 +969,7 @@
 "New Orleans Pelicans",25.875,2026-12-05,TRUE
 "New Orleans Pelicans",26,2026-12-06,TRUE
 "New Orleans Pelicans",26,2026-12-07,TRUE
-"New Orleans Pelicans",25.8333333333333,2026-12-08,TRUE
+"New Orleans Pelicans",25.75,2026-12-08,TRUE
 "New York Knicks",51.999998,2026-10-19,TRUE
 "New York Knicks",52,2026-10-20,TRUE
 "New York Knicks",51.25,2026-10-21,TRUE
@@ -1429,7 +1429,7 @@
 "Toronto Raptors",44.6875,2026-12-05,TRUE
 "Toronto Raptors",44.6666666666667,2026-12-06,TRUE
 "Toronto Raptors",44.5833333333333,2026-12-07,TRUE
-"Toronto Raptors",44.875,2026-12-08,TRUE
+"Toronto Raptors",44.8333333333333,2026-12-08,TRUE
 "Utah Jazz",37,2026-10-18,TRUE
 "Utah Jazz",36.6666663333333,2026-10-19,TRUE
 "Utah Jazz",37.3333333333333,2026-10-20,TRUE
