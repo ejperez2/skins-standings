@@ -150,6 +150,8 @@ details[open] > .sk-rrow .sk-chev { transform: rotate(90deg); }
 #sk-pm-thr { margin-left: 8px; }
 .sk-cleg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin-bottom: 4px; }
 .sk-cleg span { display: inline-flex; align-items: center; gap: 6px; }
+#sk-acc-leg span { cursor: default; border-radius: 4px; padding: 0 2px; }
+#sk-acc-leg span.sk-off { opacity: 0.4; }
 .sk-plot { position: relative; touch-action: pan-y; }
 .sk-plot svg { display: block; width: 100%; }
 .sk-plot svg text { fill: var(--sk-muted); font-size: 11px; }
@@ -2168,7 +2170,7 @@ if (is.null(h) || nrow(h) == 0) {
         group_map(~ list(n = as.character(.y$Source), c = unname(acc_cols[as.character(.y$Source)]), d = format(.x$date), v = round(.x$gap, 3)))
       acc_json <- jsonlite::toJSON(list(ser = acc_ser), auto_unbox = TRUE, na = "null")
       raw_html("<div id=\"sk-acc\"><div class=\"sk-cttl\">30-day miss vs the Weighted Average</div>",
-               "<p class=\"sk-cdsc\">Below the zero line = more accurate than our blend. Wins per team. Hover a line to thicken it; click it to keep it thick and hide the tooltip, click again to release.</p>",
+               "<p class=\"sk-cdsc\">Below the zero line = more accurate than our blend. Wins per team. Hover a name in the legend to show only that line in colour. Hover a line to thicken it; click it to keep it thick and hide the tooltip, click again to release.</p>",
                "<div class=\"sk-cleg\" id=\"sk-acc-leg\"></div><div class=\"sk-plot\" id=\"sk-acc-plot\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
                if (length(off_txt)) paste0("<p class=\"sk-note\">Off the chart (latest): ", paste(off_txt, collapse = "; "), "</p>"),
                "</div><script type=\"application/json\" id=\"sk-acc-data\">", acc_json, "</script>")
@@ -2550,6 +2552,15 @@ raw_html(
     var hit = host.querySelector(".sk-hit"), xh = host.querySelector(".sk-xh"), tip = host.querySelector(".sk-tip");
     // o.hover: the line nearest the pointer (within 18px) is drawn thicker and moved to the front
     var paths = host.querySelectorAll(".sk-ln"), hov = -1, pin = -1;   // click a line to pin it bold (tooltip hidden); click it again to release
+    // host._focus(name): grey out every line but the named one (legend hover); null restores all colours
+    host._focus = function (n) {
+      paths.forEach(function (p, i) {
+        var on = n == null || ser[i].n === n;
+        p.setAttribute("stroke", on ? ser[i].c : "#6b6b6b");
+        p.style.opacity = on ? "" : "0.35";
+        if (n != null && on) p.parentNode.insertBefore(p, host.querySelector(".sk-xh"));
+      });
+    };
     var setHover = function (i) {
       if (i === hov) return;
       if (hov >= 0) paths[hov].setAttribute("stroke-width", paths[hov].getAttribute("data-w"));
@@ -2639,7 +2650,17 @@ raw_html(
     });
     ser.forEach(function (s) { s.pts.sort(function (a, b) { return a[0] - b[0]; }); s.pts.length && (s.last = s.pts.length - 1); });
     var plot = document.getElementById("sk-acc-plot");
-    document.getElementById("sk-acc-leg").innerHTML = ser.map(function (s) { return '<span><i class="sk-dot" style="--c:' + s.c + '"></i>' + s.n + "</span>"; }).join("");
+    var leg = document.getElementById("sk-acc-leg");
+    leg.innerHTML = ser.map(function (s) { return '<span tabindex="0" data-n="' + s.n + '"><i class="sk-dot" style="--c:' + s.c + '"></i>' + s.n + "</span>"; }).join("");
+    // Hover (or keyboard-focus) a legend name: only that source's line keeps its colour
+    var legFocus = function (sp) {
+      leg.querySelectorAll("span[data-n]").forEach(function (x) { x.classList.toggle("sk-off", !!sp && x !== sp); });
+      if (plot._focus) plot._focus(sp ? sp.getAttribute("data-n") : null);
+    };
+    leg.addEventListener("pointerover", function (e) { legFocus(e.target.closest("span[data-n]")); });
+    leg.addEventListener("pointerleave", function () { legFocus(null); });
+    leg.addEventListener("focusin", function (e) { legFocus(e.target.closest("span[data-n]")); });
+    leg.addEventListener("focusout", function () { legFocus(null); });
     var sg = function (v) { return (v > 0 ? "+" : "") + v.toFixed(2); };
     var all = []; ser.forEach(function (s) { s.pts.forEach(function (p) { all.push(p[0]); }); });
     var fold = plot.closest("details");
