@@ -359,7 +359,17 @@ espn_feed <- tryCatch({
 
 espn_page <- tryCatch({
   espn_url <- "https://www.espn.com/nba/standings/_/seasontype/2"  # regular season only (no preseason records)
-  espn_html <- read_html(espn_url)
+  # ESPN's bot protection answers some requests (GitHub runners; any browser-like user agent) with HTTP 202 and an empty
+  # page. read_html() then returns a root-less document and html_table() fails with the cryptic "no applicable method for
+  # 'xml_find_all'", so check the response first and say what happened. Keep httr's default user agent: a browser one is
+  # what triggers the challenge. The JSON feed above is the main standings source; this page is only its backup.
+  espn_resp <- httr::GET(espn_url, httr::timeout(20))
+  espn_body <- httr::content(espn_resp, as = "text", encoding = "UTF-8")
+  espn_len <- if (is.na(espn_body)) 0L else nchar(espn_body)
+  if (httr::status_code(espn_resp) != 200 || espn_len < 1000)
+    stop(sprintf("ESPN sent HTTP %d with %d characters (bot check or empty page); using the JSON feed only",
+                 httr::status_code(espn_resp), espn_len))
+  espn_html <- read_html(espn_body)
   all_tables <- espn_html %>% html_table(fill = TRUE)
   
   # ESPN has 4 tables: 1=East teams, 2=East stats, 3=West teams, 4=West stats
