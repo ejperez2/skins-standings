@@ -1,0 +1,317 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projection model clusters</title>
+<style>
+.viz-root{color-scheme:light;--surface-1:#fff;--surface-2:#f5f5f5;--text-primary:#191919;--text-secondary:#666;--grid:#e8e8e8;--axis:#bdbdbd;
+--c0:#257de0;--c1:#f47230;--c2:#8a8a8a;--seq-lo:#eef5fd;--seq-hi:#0e3d7e;--seq2-lo:#fff1e8;--seq2-hi:#9a3a0a;--dot:#555}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#232323;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2e2e2e;--axis:#555;
+--c0:#338ced;--c1:#e76624;--c2:#9a9a9a;--seq-lo:#1f2833;--seq-hi:#84b9f3;--seq2-lo:#2e231d;--seq2-hi:#f4a06f;--dot:#bbb}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#232323;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2e2e2e;--axis:#555;
+--c0:#338ced;--c1:#e76624;--c2:#9a9a9a;--seq-lo:#1f2833;--seq-hi:#84b9f3;--seq2-lo:#2e231d;--seq2-hi:#f4a06f;--dot:#bbb}
+*{box-sizing:border-box}body{margin:0}
+.viz-root{background:var(--surface-1);color:var(--text-primary);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;max-width:1120px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 2px}
+.sub{color:var(--text-secondary);margin:0 0 18px;max-width:860px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 6px;font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:50%;display:inline-block}
+.card{border-top:1px solid var(--grid);padding:22px 0 10px}
+.take{margin:2px 0 10px;max-width:860px}
+.take b{font-weight:650}
+.cap{color:var(--text-secondary);font-size:12px;margin:6px 0 0;max-width:860px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--text-secondary);font-size:11px}
+svg text.lbl{fill:var(--text-primary);font-size:12px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--axis);border-radius:6px;padding:7px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:10;max-width:300px}
+.tip .m{color:var(--text-secondary)}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:6px;overflow:hidden;margin:0 0 8px}
+.seg button{all:unset;cursor:pointer;padding:3px 10px;font-size:12px;color:var(--text-secondary)}
+.seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--text-primary);font-weight:600}
+.hero{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 8px}
+@media (max-width:820px){.hero{grid-template-columns:1fr 1fr}}
+.tile{background:var(--surface-2);border-radius:8px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--text-secondary)}.tile .v{font-size:24px;font-weight:650;margin-top:2px}.tile .s{font-size:12px;color:var(--text-secondary)}
+.box{background:var(--surface-2);border-radius:8px;padding:12px 16px;margin:8px 0 6px;max-width:900px}
+.box h3{font-size:14px;margin:0 0 6px}.box ul{margin:0;padding-left:18px}.box li{margin:3px 0}
+.dyn{min-height:1.4em}
+</style></head><body><div class="viz-root">
+<h1>What separates the projection models</h1>
+<p class="sub">Team win projections from 9 sources, compared across all 30 teams, from Oct 27 (all 9 reporting) to <span id="asof"></span>. "Gap" is the average difference, in wins per team, between two sources' projections.</p>
+<div class="hero" id="hero"></div>
+<div class="box"><h3>Main findings</h3><ul>
+<li><b>One thing separates the models: stretch.</b> Some sources push good and bad teams further from .500 than others do. That one difference explains most of what looked like separate clusters.</li>
+<li><b>Take stretch out and the models mostly agree on which teams are good.</b> TeamRankings and Opta become the closest pair. Vegas, CBS and Bball-Ref are the ones with genuinely different views of particular teams.</li>
+<li><b>The groupings are softer than they first looked.</b> Only TeamRankings + ESPN BPI and Opta + DARKO pair up on nearly every day. DNT, Bball-Ref and Vegas switch sides.</li>
+<li><b>DARKO is not independent, just slower.</b> It reacts to the same games as everyone else, often a day later than our daily snapshot.</li>
+<li><b>It is not yet clear which amount of stretch is right</b> (section 10). Measured from Oct 27, Opta and DARKO pulled too hard toward .500; measured from Nov 10, TeamRankings and ESPN BPI stretched too far. With only 12–19 games per team, the ranges are wide.</li>
+</ul></div>
+<div class="legend" id="leg"></div>
+
+<section class="card"><h2>1 · The key difference: stretch</h2>
+<p class="take dyn" id="t1"></p>
+<div id="slope"></div>
+<p class="cap">Slope of each source's team projections against the 9-source average, on the latest day. 1.0 = same spread as the average; above 1 = more extreme; below 1 = pulled toward .500. These groups are used throughout the page: <b>stretch group</b> = TeamRankings, ESPN BPI, Crafted, Vegas; <b>pull group</b> = Opta, DARKO, Bball-Ref, CBS; DNT is neutral.</p></section>
+
+<section class="card"><h2>2 · Every team, every source</h2>
+<p class="take dyn" id="t2"></p>
+<div id="strip"></div>
+<p class="cap">Teams sorted by the 9-source average (black tick). Each row shows who drafted the team and whether they get skins for its wins (W) or losses (L). Within a group, marker shape tells the sources apart; hover a row for every value.</p></section>
+
+<section class="card"><h2>3 · A map of the models</h2>
+<p class="take">Sources close together project similar win totals. The stretch group sits on one side and the pull group on the other. CBS is far from everyone, and Vegas is the furthest from the pull group.</p>
+<div id="map"></div>
+<p class="cap">Multidimensional scaling of the latest distance matrix: the 9 sources are placed so that distances on the page match their gaps in wins as closely as possible. The two axes capture <span id="varx"></span> of the variation, so some distances are distorted; the heatmap below has the exact gaps. The axes have no units or meaning.</p></section>
+
+<section class="card"><h2>4 · How far apart each pair is</h2>
+<div class="seg" id="dseg"><button data-k="D_last" aria-pressed="true">Latest</button><button data-k="D_all" aria-pressed="false">Average since Oct 27</button><button data-k="D_res" aria-pressed="false">Latest, stretch removed</button></div>
+<p class="take dyn" id="t4"></p>
+<div id="heat"></div>
+<p class="cap">Average absolute gap in projected wins per team. Darker = closer. "Stretch removed" first fits each source to the 9-source average with its own intercept and slope, then compares what is left over: each source's view of particular teams.</p></section>
+
+<section class="card"><h2>5 · How stable are the groupings?</h2>
+<p class="take dyn" id="t5"></p>
+<div id="co"></div>
+<p class="cap">Every day since Oct 27, the 9 sources were grouped into 4 clusters by hierarchical clustering (average linkage) on that day's gaps. Each cell is the share of <span id="nd"></span> days on which the two sources landed in the same cluster.</p></section>
+
+<section class="card"><h2>6 · Who moves together</h2>
+<div class="seg" id="cseg"><button data-k="C7" aria-pressed="true">Weekly changes</button><button data-k="C" aria-pressed="false">Daily changes</button></div>
+<p class="take dyn" id="t6"></p>
+<div id="corr"></div>
+<p class="take" style="margin-top:16px"><b>Same-day vs next-day reaction.</b> Each source's daily change, correlated with the other sources' average change on the same day (filled dot) and on the day before (open dot). DARKO's next-day correlation is as strong as its same-day one: it reacts to the same games, but later than our snapshot catches.</p>
+<div id="lag"></div>
+<p class="cap">Correlations use each team's change in projected wins across all teams and days. Weekly changes (7-day differences) are not affected by when in the day each source updates.</p></section>
+
+<section class="card"><h2>7 · Are the sources converging?</h2>
+<p class="take dyn" id="t7"></p>
+<div id="conv"></div>
+<p class="cap">Average gap in wins per team between pairs of sources, per day. Only days with all 9 sources reporting. The bump on Dec 5–7 is Opta&rsquo;s likely feed glitch.</p></section>
+
+<section class="card"><h2>8 · What each group projects for each player</h2>
+<p class="take dyn" id="t8"></p>
+<div id="pl"></div>
+<p class="cap">Projected end-of-season skins: each group's average, and the average of all 9 sources. All three panels share the same y-axis. Opta&rsquo;s drop on Dec 5–7 (likely a feed glitch) pulls the orange line down on those days.</p></section>
+
+<section class="card"><h2>9 · Why Eristeo's sources disagree the most</h2>
+<p class="take dyn" id="t9"></p>
+<div id="why"></div>
+<p class="cap">Each dot is one team. x = how many wins from .500 the 9-source average projects, counted in the drafting player's favor (good teams picked for W, bad teams picked for L). y = stretch-group average minus pull-group average, in skins for that player. Totals per player are in each panel's title.</p></section>
+
+<section class="card"><h2>10 · Which stretch has been right so far?</h2>
+<div class="seg" id="kseg"><button data-k="2026-10-27" aria-pressed="true">Projections from Oct 27</button><button data-k="2026-11-10" aria-pressed="false">From Nov 10</button></div>
+<p class="take dyn" id="t10"></p>
+<div id="cal"></div>
+<p class="cap">For each source, each team's projected win rate for its remaining games as of the start date, compared with its actual win rate in the games played since. The slope of actual on projected: 1.0 = the source's stretch matched what happened; above 1 = teams spread further from .500 than it projected, so it should have stretched more; below 1 = it should have pulled more. The bar is a 90% range from resampling the 30 teams. On the right: average miss in wins per team over those games.</p></section>
+
+<section class="card"><h2>Caveats</h2>
+<ul class="cap" style="font-size:13px;max-width:900px">
+<li>One snapshot per day. Sources update at different hours, so same-day comparisons partly reflect timing; weekly figures are more reliable.</li>
+<li>Calibration rests on about 12–19 games per team, so the 90% ranges overlap for every source and the answer changes with the start date. Rerun it later in the season.</li>
+<li>Opta's numbers on Dec 5–7 look like a feed glitch and are left in as recorded.</li>
+<li>Groups are defined by the stretch slope on the latest day. DNT (slope 1.00) is neutral, and Bball-Ref and CBS sit only slightly below 1.</li>
+</ul></section>
+
+<div class="tip" id="tip"></div></div>
+<script>
+const D={"order": ["tr", "espn", "crafted", "vegas", "dnt", "opta", "darko", "br", "cbs"], "names": {"tr": "TeamRankings", "espn": "ESPN BPI", "crafted": "Crafted", "opta": "Opta", "darko": "DARKO", "br": "Bball-Ref", "vegas": "Vegas", "dnt": "DNT", "cbs": "CBS"}, "cl": {"tr": 0, "espn": 0, "crafted": 0, "vegas": 0, "opta": 1, "darko": 1, "br": 1, "cbs": 1, "dnt": 2}, "latest": "2026-12-10", "D_last": [[0.0, 1.38, 1.17, 2.49, 1.98, 1.91, 2.36, 2.15, 3.09], [1.38, 0.0, 1.87, 2.03, 1.81, 2.42, 2.49, 2.78, 3.13], [1.17, 1.87, 0.0, 2.53, 1.77, 1.58, 1.71, 1.72, 2.97], [2.49, 2.03, 2.53, 0.0, 2.07, 2.97, 2.9, 3.7, 3.02], [1.98, 1.81, 1.77, 2.07, 0.0, 2.07, 1.91, 2.58, 3.15], [1.91, 2.42, 1.58, 2.97, 2.07, 0.0, 1.12, 1.5, 2.82], [2.36, 2.49, 1.71, 2.9, 1.91, 1.12, 0.0, 1.86, 3.14], [2.15, 2.78, 1.72, 3.7, 2.58, 1.5, 1.86, 0.0, 3.32], [3.09, 3.13, 2.97, 3.02, 3.15, 2.82, 3.14, 3.32, 0.0]], "D_all": [[0.0, 1.22, 1.92, 2.5, 2.52, 2.91, 2.86, 3.72, 3.46], [1.22, 0.0, 2.07, 2.11, 2.28, 3.07, 3.0, 4.16, 3.35], [1.92, 2.07, 0.0, 2.59, 2.16, 2.47, 2.32, 3.27, 3.22], [2.5, 2.11, 2.59, 0.0, 2.23, 2.98, 2.8, 4.92, 3.35], [2.52, 2.28, 2.16, 2.23, 0.0, 2.22, 2.08, 3.79, 3.28], [2.91, 3.07, 2.47, 2.98, 2.22, 0.0, 1.72, 3.17, 3.37], [2.86, 3.0, 2.32, 2.8, 2.08, 1.72, 0.0, 3.44, 3.86], [3.72, 4.16, 3.27, 4.92, 3.79, 3.17, 3.44, 0.0, 4.66], [3.46, 3.35, 3.22, 3.35, 3.28, 3.37, 3.86, 4.66, 0.0]], "C": [[1.0, 0.9, 0.76, 0.45, 0.6, 0.78, 0.32, 0.79, 0.42], [0.9, 1.0, 0.71, 0.45, 0.57, 0.73, 0.31, 0.71, 0.39], [0.76, 0.71, 1.0, 0.38, 0.48, 0.59, 0.26, 0.61, 0.36], [0.45, 0.45, 0.38, 1.0, 0.34, 0.39, 0.26, 0.38, 0.25], [0.6, 0.57, 0.48, 0.34, 1.0, 0.5, 0.3, 0.52, 0.31], [0.78, 0.73, 0.59, 0.39, 0.5, 1.0, 0.3, 0.61, 0.36], [0.32, 0.31, 0.26, 0.26, 0.3, 0.3, 1.0, 0.3, 0.22], [0.79, 0.71, 0.61, 0.38, 0.52, 0.61, 0.3, 1.0, 0.38], [0.42, 0.39, 0.36, 0.25, 0.31, 0.36, 0.22, 0.38, 1.0]], "xy": [[-0.002, 0.589], [-0.747, 0.778], [0.39, 0.335], [-1.844, 0.374], [-0.358, 0.632], [0.92, -0.291], [0.847, -0.005], [1.647, -0.167], [-0.853, -2.243]], "var": [0.399, 0.291], "slope": {"tr": 1.099, "espn": 1.089, "crafted": 1.045, "vegas": 1.046, "dnt": 0.999, "opta": 0.911, "darko": 0.898, "br": 0.963, "cbs": 0.95}, "teams": [{"team": "San Antonio Spurs", "abbr": "SAS", "player": "Brian", "pick": "W", "wins": 20, "losses": 5, "cons": 60.3, "v": {"tr": 62.7, "espn": 62.1, "crafted": 60.5, "vegas": 61.3, "dnt": 61.5, "opta": 58.9, "darko": 59.4, "br": 60.2, "cbs": 56.3}}, {"team": "Houston Rockets", "abbr": "HOU", "player": "Adam", "pick": "W", "wins": 18, "losses": 5, "cons": 57.6, "v": {"tr": 59.6, "espn": 57.5, "crafted": 59.5, "vegas": 56.8, "dnt": 57.6, "opta": 58.4, "darko": 56.7, "br": 58.6, "cbs": 53.6}}, {"team": "Boston Celtics", "abbr": "BOS", "player": "Adam", "pick": "W", "wins": 16, "losses": 8, "cons": 56.2, "v": {"tr": 56.5, "espn": 56.2, "crafted": 56.7, "vegas": 56.1, "dnt": 56.8, "opta": 54.3, "darko": 54.8, "br": 54.4, "cbs": 60.1}}, {"team": "Minnesota Timberwolves", "abbr": "MIN", "player": "Adam", "pick": "W", "wins": 18, "losses": 6, "cons": 55.2, "v": {"tr": 57.2, "espn": 57.8, "crafted": 55.1, "vegas": 52.0, "dnt": 54.9, "opta": 54.3, "darko": 53.6, "br": 57.6, "cbs": 54.0}}, {"team": "Los Angeles Lakers", "abbr": "LAL", "player": "Eristeo", "pick": "W", "wins": 18, "losses": 5, "cons": 52.6, "v": {"tr": 53.6, "espn": 52.7, "crafted": 54.3, "vegas": 53.2, "dnt": 53.8, "opta": 51.5, "darko": 50.7, "br": 53.4, "cbs": 50.6}}, {"team": "Detroit Pistons", "abbr": "DET", "player": "Eristeo", "pick": "W", "wins": 14, "losses": 8, "cons": 51.5, "v": {"tr": 52.5, "espn": 53.0, "crafted": 52.7, "vegas": 51.2, "dnt": 50.1, "opta": 50.4, "darko": 51.1, "br": 50.3, "cbs": 52.3}}, {"team": "Portland Trail Blazers", "abbr": "POR", "player": "Adam", "pick": "L", "wins": 15, "losses": 8, "cons": 50.2, "v": {"tr": 52.0, "espn": 49.6, "crafted": 52.6, "vegas": 49.9, "dnt": 47.6, "opta": 49.8, "darko": 48.6, "br": 53.0, "cbs": 48.2}}, {"team": "Philadelphia 76ers", "abbr": "PHI", "player": "Adam", "pick": "W", "wins": 18, "losses": 6, "cons": 50.1, "v": {"tr": 51.9, "espn": 50.1, "crafted": 50.6, "vegas": 53.3, "dnt": 46.7, "opta": 48.9, "darko": 48.0, "br": 48.9, "cbs": 52.2}}, {"team": "Memphis Grizzlies", "abbr": "MEM", "player": "Eristeo", "pick": "L", "wins": 16, "losses": 9, "cons": 46.8, "v": {"tr": 47.5, "espn": 44.6, "crafted": 49.1, "vegas": 41.1, "dnt": 43.6, "opta": 46.8, "darko": 45.7, "br": 50.7, "cbs": 52.2}}, {"team": "New York Knicks", "abbr": "NYK", "player": "Brian", "pick": "W", "wins": 12, "losses": 11, "cons": 46.8, "v": {"tr": 47.0, "espn": 47.9, "crafted": 44.8, "vegas": 50.9, "dnt": 45.8, "opta": 45.9, "darko": 45.3, "br": 44.0, "cbs": 49.5}}, {"team": "Oklahoma City Thunder", "abbr": "OKC", "player": "Adam", "pick": "W", "wins": 11, "losses": 12, "cons": 46.3, "v": {"tr": 47.1, "espn": 48.2, "crafted": 43.9, "vegas": 51.4, "dnt": 47.6, "opta": 44.4, "darko": 42.2, "br": 41.9, "cbs": 50.5}}, {"team": "Atlanta Hawks", "abbr": "ATL", "player": "Brian", "pick": "W", "wins": 14, "losses": 9, "cons": 46.1, "v": {"tr": 47.9, "espn": 46.4, "crafted": 46.9, "vegas": 43.8, "dnt": 43.7, "opta": 47.5, "darko": 46.9, "br": 46.5, "cbs": 45.0}}, {"team": "Miami Heat", "abbr": "MIA", "player": "Adam", "pick": "W", "wins": 14, "losses": 8, "cons": 45.0, "v": {"tr": 46.4, "espn": 45.8, "crafted": 43.9, "vegas": 46.2, "dnt": 46.8, "opta": 46.0, "darko": 44.5, "br": 45.0, "cbs": 40.3}}, {"team": "Denver Nuggets", "abbr": "DEN", "player": "Adam", "pick": "W", "wins": 12, "losses": 9, "cons": 44.7, "v": {"tr": 44.3, "espn": 44.4, "crafted": 45.2, "vegas": 48.0, "dnt": 44.4, "opta": 43.7, "darko": 45.4, "br": 42.3, "cbs": 44.7}}, {"team": "Toronto Raptors", "abbr": "TOR", "player": "Adam", "pick": "W", "wins": 9, "losses": 13, "cons": 43.0, "v": {"tr": 41.8, "espn": 45.1, "crafted": 42.5, "vegas": 44.8, "dnt": 44.6, "opta": 42.4, "darko": 41.8, "br": 41.1, "cbs": 43.2}}, {"team": "Orlando Magic", "abbr": "ORL", "player": "Brian", "pick": "L", "wins": 11, "losses": 10, "cons": 42.2, "v": {"tr": 42.1, "espn": 41.8, "crafted": 43.0, "vegas": 42.2, "dnt": 46.6, "opta": 42.1, "darko": 44.5, "br": 40.1, "cbs": 37.3}}, {"team": "Golden State Warriors", "abbr": "GSW", "player": "Brian", "pick": "L", "wins": 12, "losses": 10, "cons": 41.9, "v": {"tr": 39.4, "espn": 46.3, "crafted": 41.5, "vegas": 42.0, "dnt": 43.2, "opta": 40.3, "darko": 42.1, "br": 42.3, "cbs": 39.6}}, {"team": "Dallas Mavericks", "abbr": "DAL", "player": "Brian", "pick": "L", "wins": 12, "losses": 10, "cons": 41.0, "v": {"tr": 40.7, "espn": 39.5, "crafted": 40.4, "vegas": 39.8, "dnt": 41.9, "opta": 40.2, "darko": 39.8, "br": 43.1, "cbs": 44.0}}, {"team": "Cleveland Cavaliers", "abbr": "CLE", "player": "Eristeo", "pick": "W", "wins": 10, "losses": 13, "cons": 40.2, "v": {"tr": 39.7, "espn": 41.2, "crafted": 39.2, "vegas": 45.0, "dnt": 40.1, "opta": 38.6, "darko": 40.3, "br": 37.2, "cbs": 40.9}}, {"team": "Indiana Pacers", "abbr": "IND", "player": "Brian", "pick": "W", "wins": 9, "losses": 14, "cons": 38.7, "v": {"tr": 38.1, "espn": 41.0, "crafted": 38.3, "vegas": 39.5, "dnt": 39.5, "opta": 36.8, "darko": 38.2, "br": 36.5, "cbs": 40.4}}, {"team": "Phoenix Suns", "abbr": "PHX", "player": "Adam", "pick": "L", "wins": 10, "losses": 12, "cons": 37.2, "v": {"tr": 36.2, "espn": 36.1, "crafted": 37.4, "vegas": 37.0, "dnt": 37.9, "opta": 37.4, "darko": 38.5, "br": 37.9, "cbs": 36.7}}, {"team": "Chicago Bulls", "abbr": "CHI", "player": "Eristeo", "pick": "L", "wins": 8, "losses": 14, "cons": 29.5, "v": {"tr": 28.3, "espn": 28.5, "crafted": 29.9, "vegas": 26.6, "dnt": 29.6, "opta": 31.4, "darko": 31.6, "br": 29.5, "cbs": 30.2}}, {"team": "Utah Jazz", "abbr": "UTA", "player": "Eristeo", "pick": "L", "wins": 6, "losses": 18, "cons": 29.0, "v": {"tr": 29.4, "espn": 30.3, "crafted": 28.9, "vegas": 25.2, "dnt": 28.6, "opta": 29.7, "darko": 31.6, "br": 32.2, "cbs": 25.4}}, {"team": "Washington Wizards", "abbr": "WAS", "player": "Brian", "pick": "L", "wins": 8, "losses": 15, "cons": 28.7, "v": {"tr": 29.7, "espn": 28.8, "crafted": 28.2, "vegas": 28.2, "dnt": 27.8, "opta": 29.4, "darko": 30.2, "br": 29.0, "cbs": 27.2}}, {"team": "Los Angeles Clippers", "abbr": "LAC", "player": "Brian", "pick": "L", "wins": 5, "losses": 17, "cons": 27.9, "v": {"tr": 25.6, "espn": 25.4, "crafted": 25.9, "vegas": 26.6, "dnt": 27.8, "opta": 29.9, "darko": 29.5, "br": 29.4, "cbs": 30.6}}, {"team": "Charlotte Hornets", "abbr": "CHA", "player": "Eristeo", "pick": "L", "wins": 5, "losses": 16, "cons": 27.8, "v": {"tr": 24.9, "espn": 26.8, "crafted": 26.9, "vegas": 32.1, "dnt": 30.3, "opta": 28.1, "darko": 28.7, "br": 24.2, "cbs": 28.6}}, {"team": "Brooklyn Nets", "abbr": "BKN", "player": "Eristeo", "pick": "L", "wins": 7, "losses": 15, "cons": 27.1, "v": {"tr": 26.4, "espn": 25.0, "crafted": 27.4, "vegas": 23.9, "dnt": 28.4, "opta": 29.3, "darko": 30.8, "br": 28.1, "cbs": 24.6}}, {"team": "New Orleans Pelicans", "abbr": "NOP", "player": "Eristeo", "pick": "L", "wins": 7, "losses": 17, "cons": 25.9, "v": {"tr": 24.4, "espn": 24.3, "crafted": 26.1, "vegas": 25.8, "dnt": 25.5, "opta": 28.2, "darko": 28.1, "br": 27.5, "cbs": 23.5}}, {"team": "Milwaukee Bucks", "abbr": "MIL", "player": "Brian", "pick": "L", "wins": 5, "losses": 19, "cons": 23.8, "v": {"tr": 22.8, "espn": 20.1, "crafted": 23.3, "vegas": 21.1, "dnt": 22.7, "opta": 26.4, "darko": 24.0, "br": 25.5, "cbs": 28.3}}, {"team": "Sacramento Kings", "abbr": "SAC", "player": "Eristeo", "pick": "L", "wins": 2, "losses": 20, "cons": 16.8, "v": {"tr": 14.2, "espn": 13.4, "crafted": 15.4, "vegas": 16.0, "dnt": 14.7, "opta": 19.0, "darko": 17.5, "br": 19.6, "cbs": 21.3}}], "ot": [{"d": "2026-10-27", "w0": 2.51, "w1": 4.92, "b": 4.37, "all": 3.91, "vb": 7.62}, {"d": "2026-10-28", "w0": 2.43, "w1": 4.86, "b": 4.32, "all": 3.84, "vb": 7.41}, {"d": "2026-10-29", "w0": 2.25, "w1": 4.83, "b": 4.3, "all": 3.82, "vb": 7.03}, {"d": "2026-10-30", "w0": 2.37, "w1": 4.61, "b": 4.04, "all": 3.65, "vb": 6.74}, {"d": "2026-10-31", "w0": 2.57, "w1": 4.51, "b": 3.96, "all": 3.62, "vb": 6.41}, {"d": "2026-11-01", "w0": 2.22, "w1": 4.79, "b": 4.16, "all": 3.72, "vb": 6.82}, {"d": "2026-11-02", "w0": 2.26, "w1": 4.73, "b": 4.06, "all": 3.66, "vb": 6.78}, {"d": "2026-11-03", "w0": 2.27, "w1": 4.7, "b": 4.12, "all": 3.69, "vb": 6.69}, {"d": "2026-11-04", "w0": 2.26, "w1": 4.57, "b": 4.07, "all": 3.63, "vb": 6.66}, {"d": "2026-11-05", "w0": 2.17, "w1": 4.26, "b": 3.82, "all": 3.45, "vb": 6.44}, {"d": "2026-11-06", "w0": 2.15, "w1": 4.12, "b": 3.65, "all": 3.34, "vb": 6.66}, {"d": "2026-11-07", "w0": 2.3, "w1": 4.04, "b": 3.63, "all": 3.33, "vb": 6.15}, {"d": "2026-11-08", "w0": 2.15, "w1": 4.19, "b": 3.57, "all": 3.28, "vb": 5.77}, {"d": "2026-11-09", "w0": 2.08, "w1": 4.02, "b": 3.52, "all": 3.21, "vb": 5.8}, {"d": "2026-11-10", "w0": 2.06, "w1": 4.02, "b": 3.47, "all": 3.16, "vb": 5.68}, {"d": "2026-11-11", "w0": 2.12, "w1": 4.0, "b": 3.48, "all": 3.17, "vb": 5.6}, {"d": "2026-11-12", "w0": 2.1, "w1": 3.39, "b": 3.23, "all": 2.92, "vb": 4.87}, {"d": "2026-11-13", "w0": 2.02, "w1": 3.31, "b": 3.18, "all": 2.87, "vb": 4.69}, {"d": "2026-11-14", "w0": 1.93, "w1": 3.39, "b": 3.13, "all": 2.83, "vb": 4.74}, {"d": "2026-11-15", "w0": 1.87, "w1": 3.33, "b": 3.06, "all": 2.75, "vb": 4.59}, {"d": "2026-11-16", "w0": 1.88, "w1": 3.1, "b": 3.01, "all": 2.69, "vb": 4.25}, {"d": "2026-11-17", "w0": 1.79, "w1": 3.12, "b": 2.97, "all": 2.64, "vb": 4.12}, {"d": "2026-11-18", "w0": 1.8, "w1": 3.09, "b": 2.98, "all": 2.68, "vb": 4.13}, {"d": "2026-11-19", "w0": 1.94, "w1": 2.86, "b": 2.89, "all": 2.6, "vb": 3.93}, {"d": "2026-11-20", "w0": 1.92, "w1": 2.82, "b": 2.86, "all": 2.55, "vb": 3.77}, {"d": "2026-11-21", "w0": 1.78, "w1": 2.76, "b": 2.8, "all": 2.51, "vb": 3.68}, {"d": "2026-11-22", "w0": 1.78, "w1": 2.69, "b": 2.77, "all": 2.48, "vb": 3.56}, {"d": "2026-11-23", "w0": 1.82, "w1": 2.74, "b": 2.81, "all": 2.51, "vb": 3.92}, {"d": "2026-11-24", "w0": 1.93, "w1": 2.75, "b": 2.82, "all": 2.55, "vb": 3.99}, {"d": "2026-11-25", "w0": 1.99, "w1": 2.64, "b": 2.8, "all": 2.53, "vb": 4.06}, {"d": "2026-11-26", "w0": 2.08, "w1": 2.64, "b": 2.82, "all": 2.54, "vb": 4.07}, {"d": "2026-11-27", "w0": 2.03, "w1": 2.64, "b": 2.8, "all": 2.53, "vb": 4.0}, {"d": "2026-11-28", "w0": 2.1, "w1": 2.63, "b": 2.81, "all": 2.57, "vb": 3.93}, {"d": "2026-11-29", "w0": 2.06, "w1": 2.7, "b": 2.82, "all": 2.55, "vb": 4.06}, {"d": "2026-11-30", "w0": 2.19, "w1": 2.59, "b": 2.88, "all": 2.57, "vb": 4.18}, {"d": "2026-12-01", "w0": 2.11, "w1": 2.46, "b": 2.83, "all": 2.54, "vb": 4.02}, {"d": "2026-12-02", "w0": 2.18, "w1": 2.54, "b": 2.83, "all": 2.57, "vb": 3.98}, {"d": "2026-12-03", "w0": 1.98, "w1": 2.39, "b": 2.67, "all": 2.42, "vb": 3.91}, {"d": "2026-12-04", "w0": 1.97, "w1": 2.39, "b": 2.69, "all": 2.4, "vb": 3.84}, {"d": "2026-12-05", "w0": 1.98, "w1": 2.82, "b": 3.04, "all": 2.68, "vb": 3.84}, {"d": "2026-12-06", "w0": 1.94, "w1": 2.79, "b": 3.02, "all": 2.65, "vb": 3.82}, {"d": "2026-12-08", "w0": 1.95, "w1": 2.2, "b": 2.59, "all": 2.33, "vb": 3.82}, {"d": "2026-12-09", "w0": 1.91, "w1": 2.19, "b": 2.54, "all": 2.28, "vb": 3.69}, {"d": "2026-12-10", "w0": 1.91, "w1": 2.29, "b": 2.56, "all": 2.32, "vb": 3.7}], "pl": {"Adam": {"d": ["2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"], "c0": [479.4, 479.0, 481.0, 483.2, 484.0, 484.5, 484.1, 482.5, 482.8, 484.9, 484.0, 485.3, 487.7, 488.6, 487.4, 482.6, 481.4, 482.7, 482.0, 484.6, 486.2, 482.5, 482.4, 481.8, 480.2, 480.6, 479.7, 479.0, 475.2, 473.6, 474.2, 474.1, 475.4, 474.6, 475.9, 476.4, 479.4, 480.8, 480.6, 479.8, 481.3, 481.0, 480.0, 480.5, 480.2], "c1": [459.3, 458.8, 459.7, 462.2, 465.7, 464.3, 464.8, 464.5, 465.3, 467.6, 466.0, 470.3, 472.8, 474.6, 474.3, 469.0, 469.4, 471.1, 470.8, 471.4, 474.8, 472.2, 472.2, 469.7, 469.1, 469.7, 468.4, 467.4, 463.8, 462.9, 463.0, 463.3, 465.1, 463.6, 464.9, 465.8, 467.7, 468.8, 467.9, 463.4, 465.4, 464.9, 468.0, 468.4, 468.4], "c2": [469.9, 469.0, 470.2, 472.5, 474.9, 474.5, 474.6, 473.6, 474.2, 476.3, 475.3, 477.6, 480.4, 481.7, 481.0, 475.9, 475.3, 476.9, 476.9, 478.4, 480.6, 477.5, 477.2, 475.5, 474.3, 475.7, 474.6, 473.6, 470.1, 468.8, 469.0, 469.1, 470.6, 468.8, 469.9, 470.8, 473.5, 474.5, 474.7, 472.1, 473.9, 473.7, 474.2, 474.6, 474.7], "act": [21, 25, 27, 28, 35, 37, 37, 43, 43, 50, 54, 58, 62, 62, 64, 66, 69, 71, 75, 80, 84, 84, 86, 90, 90, 94, 96, 98, 100, 101, 105, 105, 110, 111, 115, 118, 124, 127, 128, 128, 130, 134, 136, 136, 136]}, "Brian": {"d": ["2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"], "c0": [478.9, 480.8, 480.3, 481.1, 475.7, 472.3, 472.7, 475.2, 475.2, 480.7, 479.6, 479.7, 481.9, 479.9, 477.8, 480.0, 481.5, 482.8, 483.9, 485.2, 486.0, 487.3, 488.9, 489.3, 491.5, 490.3, 491.7, 491.2, 491.2, 491.4, 492.8, 492.8, 493.2, 491.6, 491.4, 491.1, 490.8, 486.2, 487.1, 488.2, 488.1, 485.3, 485.6, 485.9, 485.6], "c1": [458.9, 461.4, 459.3, 459.4, 453.7, 454.4, 454.1, 457.2, 458.1, 462.4, 461.8, 462.7, 466.6, 464.0, 461.6, 464.5, 464.6, 465.9, 467.7, 469.4, 472.7, 474.0, 476.2, 477.9, 480.5, 479.8, 480.6, 479.4, 479.6, 479.4, 480.2, 480.5, 481.4, 478.6, 477.2, 476.0, 475.6, 473.8, 473.7, 471.0, 470.2, 467.3, 472.6, 472.9, 472.6], "c2": [469.2, 471.4, 470.3, 470.8, 465.2, 463.9, 464.0, 466.5, 467.0, 472.0, 471.1, 471.8, 474.0, 472.0, 469.9, 472.5, 474.0, 475.2, 476.3, 477.9, 479.7, 480.6, 482.7, 483.8, 486.4, 485.1, 486.0, 485.3, 485.4, 484.6, 485.4, 485.6, 486.6, 484.1, 483.6, 482.9, 482.3, 479.7, 480.5, 479.7, 479.3, 476.4, 478.3, 478.6, 478.4], "act": [19, 23, 27, 28, 29, 33, 33, 40, 40, 48, 52, 58, 59, 59, 61, 64, 69, 71, 76, 82, 84, 84, 86, 90, 95, 97, 100, 103, 106, 108, 111, 111, 117, 117, 120, 122, 124, 128, 129, 132, 132, 134, 135, 136, 136]}, "Eristeo": {"d": ["2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"], "c0": [523.7, 522.5, 525.9, 522.8, 524.3, 524.3, 524.2, 527.4, 527.6, 529.6, 533.2, 537.7, 538.2, 541.3, 539.6, 540.5, 543.7, 544.2, 540.1, 538.2, 538.5, 537.9, 537.5, 534.3, 532.3, 533.1, 532.9, 532.2, 531.6, 533.1, 531.1, 531.1, 530.6, 530.5, 529.7, 529.6, 527.4, 527.4, 528.3, 528.3, 526.7, 525.0, 525.0, 525.7, 525.5], "c1": [492.9, 493.6, 495.5, 493.9, 496.5, 494.7, 494.8, 496.9, 500.5, 503.7, 505.5, 512.3, 512.0, 516.0, 514.9, 516.3, 519.8, 520.1, 516.5, 515.1, 513.9, 513.3, 512.6, 508.2, 507.0, 508.4, 507.8, 508.5, 508.6, 509.2, 508.3, 508.0, 508.8, 507.4, 506.1, 506.6, 505.5, 505.2, 506.9, 501.2, 499.2, 498.4, 504.2, 504.9, 504.8], "c2": [508.4, 508.2, 510.6, 508.2, 510.3, 509.0, 509.0, 511.8, 513.6, 516.2, 519.4, 524.4, 524.7, 528.2, 526.6, 527.9, 531.2, 531.8, 527.8, 526.3, 526.0, 524.9, 524.8, 521.0, 519.7, 521.3, 521.0, 520.6, 520.4, 520.3, 519.1, 519.0, 519.4, 518.5, 517.9, 517.7, 516.8, 517.0, 517.7, 514.9, 512.9, 512.0, 514.9, 515.6, 515.4], "act": [24, 29, 33, 37, 40, 43, 43, 50, 50, 56, 61, 64, 70, 70, 73, 75, 81, 83, 89, 93, 96, 96, 99, 103, 103, 111, 113, 115, 121, 122, 124, 124, 127, 128, 132, 135, 136, 142, 145, 145, 145, 147, 150, 151, 151]}}, "contrib": [{"team": "Atlanta Hawks", "abbr": "ATL", "player": "Brian", "pick": "W", "gap": -0.23, "lean": 5.1}, {"team": "Boston Celtics", "abbr": "BOS", "player": "Adam", "pick": "W", "gap": 0.49, "lean": 15.2}, {"team": "Brooklyn Nets", "abbr": "BKN", "player": "Eristeo", "pick": "L", "gap": 2.52, "lean": 13.9}, {"team": "Charlotte Hornets", "abbr": "CHA", "player": "Eristeo", "pick": "L", "gap": -0.27, "lean": 13.2}, {"team": "Chicago Bulls", "abbr": "CHI", "player": "Eristeo", "pick": "L", "gap": 2.36, "lean": 11.5}, {"team": "Cleveland Cavaliers", "abbr": "CLE", "player": "Eristeo", "pick": "W", "gap": 2.03, "lean": -0.8}, {"team": "Dallas Mavericks", "abbr": "DAL", "player": "Brian", "pick": "L", "gap": 1.7, "lean": -0.0}, {"team": "Denver Nuggets", "abbr": "DEN", "player": "Adam", "pick": "W", "gap": 1.44, "lean": 3.7}, {"team": "Detroit Pistons", "abbr": "DET", "player": "Eristeo", "pick": "W", "gap": 1.32, "lean": 10.5}, {"team": "Golden State Warriors", "abbr": "GSW", "player": "Brian", "pick": "L", "gap": -1.23, "lean": -0.9}, {"team": "Houston Rockets", "abbr": "HOU", "player": "Adam", "pick": "W", "gap": 1.51, "lean": 16.6}, {"team": "Indiana Pacers", "abbr": "IND", "player": "Brian", "pick": "W", "gap": 1.24, "lean": -2.3}, {"team": "Los Angeles Clippers", "abbr": "LAC", "player": "Brian", "pick": "L", "gap": 3.99, "lean": 13.1}, {"team": "Los Angeles Lakers", "abbr": "LAL", "player": "Eristeo", "pick": "W", "gap": 1.89, "lean": 11.6}, {"team": "Memphis Grizzlies", "abbr": "MEM", "player": "Eristeo", "pick": "L", "gap": 3.28, "lean": -5.8}, {"team": "Miami Heat", "abbr": "MIA", "player": "Adam", "pick": "W", "gap": 1.64, "lean": 4.0}, {"team": "Milwaukee Bucks", "abbr": "MIL", "player": "Brian", "pick": "L", "gap": 4.23, "lean": 17.2}, {"team": "Minnesota Timberwolves", "abbr": "MIN", "player": "Adam", "pick": "W", "gap": 0.66, "lean": 14.2}, {"team": "New Orleans Pelicans", "abbr": "NOP", "player": "Eristeo", "pick": "L", "gap": 1.68, "lean": 15.1}, {"team": "New York Knicks", "abbr": "NYK", "player": "Brian", "pick": "W", "gap": 1.47, "lean": 5.8}, {"team": "Oklahoma City Thunder", "abbr": "OKC", "player": "Adam", "pick": "W", "gap": 2.89, "lean": 5.3}, {"team": "Orlando Magic", "abbr": "ORL", "player": "Brian", "pick": "L", "gap": -1.29, "lean": -1.2}, {"team": "Philadelphia 76ers", "abbr": "PHI", "player": "Adam", "pick": "W", "gap": 1.99, "lean": 9.1}, {"team": "Phoenix Suns", "abbr": "PHX", "player": "Adam", "pick": "L", "gap": 0.93, "lean": 3.8}, {"team": "Portland Trail Blazers", "abbr": "POR", "player": "Adam", "pick": "L", "gap": -1.12, "lean": -9.2}, {"team": "Sacramento Kings", "abbr": "SAC", "player": "Eristeo", "pick": "L", "gap": 4.6, "lean": 24.2}, {"team": "San Antonio Spurs", "abbr": "SAS", "player": "Brian", "pick": "W", "gap": 2.95, "lean": 19.3}, {"team": "Toronto Raptors", "abbr": "TOR", "player": "Adam", "pick": "W", "gap": 1.42, "lean": 2.0}, {"team": "Utah Jazz", "abbr": "UTA", "player": "Eristeo", "pick": "L", "gap": 1.25, "lean": 12.0}, {"team": "Washington Wizards", "abbr": "WAS", "player": "Brian", "pick": "L", "gap": 0.2, "lean": 12.3}], "D_res": [[0.0, 1.38, 1.09, 2.37, 1.82, 0.8, 1.23, 1.64, 2.8], [1.38, 0.0, 1.82, 1.96, 1.6, 1.77, 1.56, 2.42, 2.84], [1.09, 1.82, 0.0, 2.53, 1.82, 0.93, 0.99, 1.46, 2.83], [2.37, 1.96, 2.53, 0.0, 2.14, 2.47, 2.48, 3.42, 2.86], [1.82, 1.6, 1.82, 2.14, 0.0, 1.79, 1.46, 2.53, 3.15], [0.8, 1.77, 0.93, 2.47, 1.79, 0.0, 1.1, 1.43, 2.86], [1.23, 1.56, 0.99, 2.48, 1.46, 1.1, 0.0, 1.81, 3.17], [1.64, 2.42, 1.46, 3.42, 2.53, 1.43, 1.81, 0.0, 3.29], [2.8, 2.84, 2.83, 2.86, 3.15, 2.86, 3.17, 3.29, 0.0]], "C7": [[1.0, 0.96, 0.89, 0.67, 0.78, 0.92, 0.76, 0.86, 0.74], [0.96, 1.0, 0.86, 0.68, 0.77, 0.91, 0.76, 0.84, 0.72], [0.89, 0.86, 1.0, 0.64, 0.74, 0.84, 0.75, 0.75, 0.66], [0.67, 0.68, 0.64, 1.0, 0.58, 0.64, 0.67, 0.6, 0.55], [0.78, 0.77, 0.74, 0.58, 1.0, 0.76, 0.67, 0.7, 0.64], [0.92, 0.91, 0.84, 0.64, 0.76, 1.0, 0.76, 0.79, 0.71], [0.76, 0.76, 0.75, 0.67, 0.67, 0.76, 1.0, 0.65, 0.64], [0.86, 0.84, 0.75, 0.6, 0.7, 0.79, 0.65, 1.0, 0.65], [0.74, 0.72, 0.66, 0.55, 0.64, 0.71, 0.64, 0.65, 1.0]], "lag": {"tr": [0.9, 0.05], "espn": [0.85, 0.05], "crafted": [0.72, 0.13], "vegas": [0.48, 0.13], "dnt": [0.61, 0.12], "opta": [0.69, 0.06], "darko": [0.37, 0.37], "br": [0.75, 0.08], "cbs": [0.44, 0.23]}, "cal": {"2026-10-27": {"tr": {"b": 0.98, "lo": 0.6, "hi": 1.36, "mae": 2.43, "g": 19.3}, "espn": {"b": 1.02, "lo": 0.66, "hi": 1.37, "mae": 2.38, "g": 19.3}, "crafted": {"b": 1.06, "lo": 0.55, "hi": 1.58, "mae": 2.46, "g": 19.3}, "vegas": {"b": 1.09, "lo": 0.69, "hi": 1.44, "mae": 2.4, "g": 19.3}, "dnt": {"b": 1.08, "lo": 0.71, "hi": 1.43, "mae": 2.42, "g": 19.3}, "opta": {"b": 1.32, "lo": 0.79, "hi": 1.87, "mae": 2.55, "g": 19.3}, "darko": {"b": 1.28, "lo": 0.76, "hi": 1.78, "mae": 2.51, "g": 19.3}, "br": {"b": 0.94, "lo": 0.43, "hi": 1.48, "mae": 2.73, "g": 19.3}, "cbs": {"b": 0.89, "lo": 0.59, "hi": 1.25, "mae": 2.63, "g": 19.3}}, "2026-11-10": {"tr": {"b": 0.79, "lo": 0.35, "hi": 1.19, "mae": 1.71, "g": 12.5}, "espn": {"b": 0.76, "lo": 0.35, "hi": 1.12, "mae": 1.76, "g": 12.5}, "crafted": {"b": 0.91, "lo": 0.46, "hi": 1.27, "mae": 1.66, "g": 12.5}, "vegas": {"b": 0.94, "lo": 0.54, "hi": 1.31, "mae": 1.66, "g": 12.5}, "dnt": {"b": 0.95, "lo": 0.55, "hi": 1.34, "mae": 1.71, "g": 12.5}, "opta": {"b": 0.99, "lo": 0.41, "hi": 1.55, "mae": 1.85, "g": 12.5}, "darko": {"b": 1.17, "lo": 0.72, "hi": 1.58, "mae": 1.65, "g": 12.5}, "br": {"b": 0.81, "lo": 0.33, "hi": 1.3, "mae": 1.76, "g": 12.5}, "cbs": {"b": 0.6, "lo": 0.17, "hi": 1.07, "mae": 2.04, "g": 12.5}}}, "co": [[1.0, 1.0, 0.86, 0.5, 0.3, 0.0, 0.05, 0.05, 0.0], [1.0, 1.0, 0.86, 0.5, 0.3, 0.0, 0.05, 0.05, 0.0], [0.86, 0.86, 1.0, 0.39, 0.43, 0.14, 0.18, 0.07, 0.0], [0.5, 0.5, 0.39, 1.0, 0.25, 0.11, 0.11, 0.0, 0.0], [0.3, 0.3, 0.43, 0.25, 1.0, 0.64, 0.68, 0.14, 0.0], [0.0, 0.0, 0.14, 0.11, 0.64, 1.0, 0.95, 0.34, 0.0], [0.05, 0.05, 0.18, 0.11, 0.68, 0.95, 1.0, 0.39, 0.0], [0.05, 0.05, 0.07, 0.0, 0.14, 0.34, 0.39, 1.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0]], "ndays": 44};
+const ns="http://www.w3.org/2000/svg";
+const el=(t,a={},p)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const txt=(p,x,y,s,a={})=>{const t=el("text",{x,y,...a},p);t.textContent=s;return t};
+const CLN=["Stretch group","Pull group","Neutral"],CLC=["var(--c0)","var(--c1)","var(--c2)"];
+const O=D.order,N=D.names,CL=D.cl,I=s=>O.indexOf(s);
+const shapeIdx={};[0,1,2].forEach(c=>O.filter(s=>CL[s]===c).forEach((s,i)=>shapeIdx[s]=i));
+const fmtD=s=>new Date(s+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const f1=v=>v.toFixed(1),f2=v=>v.toFixed(2),sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1);
+const set=(id,h)=>document.getElementById(id).innerHTML=h;
+set("asof",fmtD(D.latest));set("nd",D.ndays);
+const tip=document.getElementById("tip");
+const showTip=(ev,h)=>{tip.innerHTML=h;tip.style.display="block";const w=tip.offsetWidth,hh=tip.offsetHeight;let x=ev.clientX+14,y=ev.clientY+12;if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+hh>innerHeight-8)y=innerHeight-hh-8;tip.style.left=x+"px";tip.style.top=y+"px"};
+const hideTip=()=>tip.style.display="none";
+const hov=(n,f)=>{n.addEventListener("mousemove",ev=>showTip(ev,f()));n.addEventListener("mouseleave",hideTip)};
+function mark(p,s,x,y,r=5.5,extra={}){const c=CLC[CL[s]],i=shapeIdx[s],a={fill:c,stroke:"var(--surface-1)","stroke-width":1.5,...extra};
+ if(i===0)return el("circle",{cx:x,cy:y,r,...a},p);
+ if(i===1)return el("rect",{x:x-r*.85,y:y-r*.85,width:r*1.7,height:r*1.7,rx:1.5,...a},p);
+ if(i===2)return el("path",{d:`M${x} ${y-r*1.1}L${x+r} ${y+r*.75}L${x-r} ${y+r*.75}Z`,...a},p);
+ return el("path",{d:`M${x} ${y-r*1.15}L${x+r*1.05} ${y}L${x} ${y+r*1.15}L${x-r*1.05} ${y}Z`,...a},p)}
+const pairs=M=>{const out=[];O.forEach((a,i)=>O.forEach((b,j)=>{if(j>i)out.push([M[i][j],a,b])}));return out.sort((p,q)=>p[0]-q[0])};
+// legend
+const lg=document.getElementById("leg");
+[0,1,2].forEach(c=>{const sp=document.createElement("span");const sv=el("svg",{width:12,height:12,style:"width:12px"});el("circle",{cx:6,cy:6,r:5.5,fill:CLC[c]},sv);sp.appendChild(sv);sp.append(CLN[c]+": "+O.filter(s=>CL[s]===c).map(s=>N[s]).join(", "));lg.appendChild(sp)});
+// hero
+const last=D.ot[D.ot.length-1],first=D.ot[0],pL=pairs(D.D_last),pR=pairs(D.D_res);
+const pg=Object.fromEntries(Object.entries(D.pl).map(([p,v])=>[p,v.c0[v.c0.length-1]-v.c1[v.c1.length-1]]));
+set("hero",[
+ ["Avg gap between sources",f1(last.all)+" wins",`per team · was ${f1(first.all)} on Oct 27`],
+ ["Most divergent pair",`${N[pL.at(-1)[1]]} – ${N[pL.at(-1)[2]]}`,`${f1(pL.at(-1)[0])} wins per team apart`],
+ ["Closest once stretch is removed",`${N[pR[0][1]]} – ${N[pR[0][2]]}`,`${f2(pR[0][0])} wins apart (${f2(D.D_last[I(pR[0][1])][I(pR[0][2])])} with stretch)`],
+ ["Stretch-vs-pull gap, Eristeo",`${pg.Eristeo.toFixed(0)} skins`,`Adam ${pg.Adam.toFixed(0)} · Brian ${pg.Brian.toFixed(0)}`]
+].map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join(""));
+
+// 1 slope
+(()=>{const sl=D.slope;set("t1",`No source runs high or low across the whole league; they differ in how far they push teams from .500. For a team the 9 sources on average put 10 wins above average, <b>TeamRankings projects ${sg(10*sl.tr)}</b> and <b>ESPN BPI ${sg(10*sl.espn)}</b>, while <b>Opta projects ${sg(10*sl.opta)}</b> and <b>DARKO ${sg(10*sl.darko)}</b>. The same holds at the bottom: the pull group sees bad teams as less bad.`);
+ const W=760,rh=30,ml=110,mr=40,mt=24,ord=[...O].sort((a,b)=>sl[b]-sl[a]),H=mt+ord.length*rh+30;
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("slope"));
+ const lo=.85,hi=1.15,X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr);
+ [.85,.9,.95,1,1.05,1.1,1.15].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:mt-8,y2:H-24,stroke:v===1?"var(--axis)":"var(--grid)","stroke-width":v===1?1.5:1},svg);txt(svg,X(v),H-8,v.toFixed(2),{"text-anchor":"middle"})});
+ txt(svg,X(.86),mt-10,"← pulls toward .500");txt(svg,X(1.14),mt-10,"stretches extremes →",{"text-anchor":"end"});
+ ord.forEach((s,i)=>{const y=mt+i*rh+rh/2;txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
+  el("line",{x1:X(1),x2:X(sl[s]),y1:y,y2:y,stroke:CLC[CL[s]],"stroke-width":2,"stroke-linecap":"round"},svg);
+  mark(svg,s,X(sl[s]),y,7);txt(svg,X(sl[s])+(sl[s]>=1?12:-12),y+4,f2(sl[s]),{"text-anchor":sl[s]>=1?"start":"end",style:"fill:var(--text-primary);font-size:12px"});
+  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b>: slope ${f2(sl[s])}<br><span class="m">a team 10 wins above average → ${sg(10*sl[s])} in ${N[s]}</span>`)});
+})();
+
+// 2 strip
+(()=>{const T=D.teams,okc=T.find(t=>t.abbr==="OKC");const vs=O.map(s=>[okc.v[s],s]).sort((a,b)=>b[0]-a[0]);
+ set("t2",`Read across a row to see the disagreement on one team. At the top and bottom of the list the groups separate, with <b>blue markers further from .500 and orange markers closer to it</b>. Oklahoma City is the widest case: ${N[vs[0][1]]} says ${f1(vs[0][0])} wins, ${N[vs.at(-1)[1]]} ${f1(vs.at(-1)[0])}.`);
+ const W=1000,rh=22,ml=250,mr=20,mt=50,H=mt+T.length*rh+28;
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("strip"));
+ let lo=99,hi=0;T.forEach(t=>O.forEach(s=>{lo=Math.min(lo,t.v[s]);hi=Math.max(hi,t.v[s])}));lo=Math.floor(lo/5)*5;hi=Math.ceil(hi/5)*5;
+ const X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr);
+ for(let v=lo;v<=hi;v+=5){el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:"var(--grid)"},svg);txt(svg,X(v),H-6,v,{"text-anchor":"middle"});txt(svg,X(v),mt-12,v,{"text-anchor":"middle"})}
+ el("line",{x1:X(41),x2:X(41),y1:mt-6,y2:H-22,stroke:"var(--axis)","stroke-width":1.5,"stroke-dasharray":"3 3"},svg);
+ T.forEach((t,i)=>{const y=mt+i*rh+rh/2;if(i%2===0)el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"var(--surface-2)","fill-opacity":.6},svg);
+  txt(svg,8,y+4,t.team,{class:"lbl"});txt(svg,ml-12,y+4,`${t.player} · ${t.pick}`,{"text-anchor":"end"});
+  const v=O.map(s=>t.v[s]);el("line",{x1:X(Math.min(...v)),x2:X(Math.max(...v)),y1:y,y2:y,stroke:"var(--axis)","stroke-width":1.5},svg);
+  [2,1,0].forEach(c=>O.filter(s=>CL[s]===c).forEach(s=>mark(svg,s,X(t.v[s]),y,4.6,{"stroke-width":1})));
+  el("line",{x1:X(t.cons),x2:X(t.cons),y1:y-8,y2:y+8,stroke:"var(--text-primary)","stroke-width":2},svg);
+  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${t.team}</b> <span class="m">${t.wins}-${t.losses} · ${t.player} (${t.pick})</span><br>`+[...O].sort((a,b)=>t.v[b]-t.v[a]).map(s=>`<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CLC[CL[s]]}"></span> ${N[s]} <b>${f1(t.v[s])}</b>`).join("<br>")+`<br><span class="m">9-source avg ${f1(t.cons)}</span>`)});
+ const k=el("g",{},svg);let kx=ml;O.forEach(s=>{mark(k,s,kx+5,8,4.6);txt(k,kx+13,12,N[s]);kx+=N[s].length*6.4+30});txt(k,8,12,"Wins projected →");
+ txt(svg,X(41)+4,H-26,".500",{});
+})();
+
+// 3 map
+(()=>{const W=1000,H=520,m=40,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Map of models"},document.getElementById("map"));
+ const xs=D.xy.map(p=>p[0]),ys=D.xy.map(p=>p[1]);const span=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*1.15;
+ const cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,sc=Math.min(W-2*m,H-2*m)/span;
+ const X=v=>W/2+(v-cx)*sc,Y=v=>H/2-(v-cy)*sc;
+ el("line",{x1:20,x2:20+sc,y1:H-14,y2:H-14,stroke:"var(--text-secondary)","stroke-width":2},svg);txt(svg,20+sc+6,H-10,"1 win per team");
+ const pa=pL.at(-1),a=I(pa[1]),b=I(pa[2]);el("line",{x1:X(D.xy[a][0]),y1:Y(D.xy[a][1]),x2:X(D.xy[b][0]),y2:Y(D.xy[b][1]),stroke:"var(--axis)","stroke-dasharray":"2 4"},svg);
+ txt(svg,X(D.xy[a][0])*.5+X(D.xy[b][0])*.5,Y(D.xy[a][1])*.5+Y(D.xy[b][1])*.5+18,`most divergent: ${f1(pa[0])}`,{"text-anchor":"middle"});
+ // place labels: right by default, flip to avoid other markers
+ const P=O.map((s,i)=>[X(D.xy[i][0]),Y(D.xy[i][1])]);
+ O.forEach((s,i)=>{const [x,y]=P[i];const g=el("g",{},svg);mark(g,s,x,y,8);
+  const w=N[s].length*7.2;const cand=[[13,4,"start"],[-13,4,"end"],[0,-14,"middle"],[0,22,"middle"]];
+  let best=cand[0],bs=-1;cand.forEach(c=>{const lx=c[2]==="start"?x+c[0]:c[2]==="end"?x+c[0]-w:x-w/2,ly=y+c[1]-10;let mind=1e9;P.forEach((p,j)=>{if(j===i)return;const dx=Math.max(lx-p[0],0,p[0]-(lx+w)),dy=Math.max(ly-p[1],0,p[1]-(ly+12));mind=Math.min(mind,Math.hypot(dx,dy))});if(mind>bs){bs=mind;best=c}});
+  txt(g,x+best[0],y+best[1],N[s],{class:"lbl","text-anchor":best[2]});
+  hov(g,()=>{const ds=O.map((t,j)=>[t,D.D_last[i][j]]).filter(([t])=>t!==s).sort((p,q)=>p[1]-q[1]);return `<b>${N[s]}</b> <span class="m">${CLN[CL[s]]}</span><br>Closest: ${N[ds[0][0]]} (${f1(ds[0][1])})<br>Furthest: ${N[ds.at(-1)[0]]} (${f1(ds.at(-1)[1])})`})});
+ set("varx",Math.round((D.var[0]+D.var[1])*100)+"%");
+})();
+
+// heatmap
+function heat(host,M,opt){host.innerHTML="";const n=O.length,cs=52,ml=96,mt=92,W=ml+n*cs+10,H=mt+n*cs+10;
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,style:`max-width:${W}px`,role:"img"},host);
+ const vals=[];M.forEach((r,i)=>r.forEach((v,j)=>{if(i!==j)vals.push(v)}));const lo=opt.lo0??Math.min(...vals),hi=opt.hi0??Math.max(...vals);
+ const t=v=>Math.max(0,Math.min(1,opt.closeDark?(hi-v)/(hi-lo):(v-lo)/(hi-lo)));
+ O.forEach((s,i)=>{txt(svg,ml-8,mt+i*cs+cs/2+4,N[s],{"text-anchor":"end",class:"lbl"});txt(svg,0,0,N[s],{class:"lbl",transform:`translate(${ml+i*cs+cs/2+4},${mt-8}) rotate(-50)`});
+  el("rect",{x:ml-6,y:mt+i*cs+4,width:3,height:cs-8,rx:1.5,fill:CLC[CL[s]]},svg);el("rect",{x:ml+i*cs+4,y:mt-5,width:cs-8,height:3,rx:1.5,fill:CLC[CL[s]]},svg)});
+ M.forEach((r,i)=>r.forEach((v,j)=>{const x=ml+j*cs,y=mt+i*cs;
+  if(i===j){el("rect",{x:x+1,y:y+1,width:cs-2,height:cs-2,fill:"var(--surface-2)",rx:3},svg);return}
+  const k=t(v),c=`color-mix(in oklab, ${opt.hi} ${Math.round(k*100)}%, ${opt.lo})`;
+  const rc=el("rect",{x:x+1,y:y+1,width:cs-2,height:cs-2,rx:3,fill:c},svg);
+  txt(svg,x+cs/2,y+cs/2+4,opt.f(v),{"text-anchor":"middle",style:`fill:${k>.55?"#fff":"var(--text-primary)"};font-size:12px;font-variant-numeric:tabular-nums`,"pointer-events":"none"});
+  hov(rc,()=>`<b>${N[O[i]]} – ${N[O[j]]}</b><br>${opt.lbl}: ${opt.f(v)}`)}));
+ let st=0;[0,2,1].forEach(c=>{const k=O.filter(s=>CL[s]===c).length;if(c<2)el("rect",{x:ml+st*cs,y:mt+st*cs,width:k*cs,height:k*cs,fill:"none",stroke:"var(--text-primary)","stroke-width":1.5,rx:4},svg);st+=k});
+}
+// 4 distance
+const HO={lo:"var(--seq-lo)",hi:"var(--seq-hi)",closeDark:true,f:f1,lbl:"avg gap (wins/team)"};
+const T4={D_last:()=>{const p=pairs(D.D_last);return `Closest: <b>${N[p[0][1]]}–${N[p[0][2]]} (${f1(p[0][0])})</b> and <b>${N[p[1][1]]}–${N[p[1][2]]} (${f1(p[1][0])})</b>. Furthest: <b>${N[p.at(-1)[1]]}–${N[p.at(-1)[2]]} (${f1(p.at(-1)[0])})</b>. The blocks along the diagonal are the two groups.`},
+ D_all:()=>{const p=pairs(D.D_all);return `Averaged over every day since Oct 27, the furthest pair is still <b>${N[p.at(-1)[1]]}–${N[p.at(-1)[2]]} (${f1(p.at(-1)[0])})</b>. Gaps were bigger early on, while Bball-Ref was still far below everyone.`},
+ D_res:()=>{const p=pairs(D.D_res);const out=s=>(D.D_res[I(s)].reduce((a,b)=>a+b,0)/8);const o=[...O].sort((a,b)=>out(b)-out(a));return `With stretch removed, the blocks mostly disappear: <b>${N[p[0][1]]} and ${N[p[0][2]]}</b> become the closest pair (${f2(p[0][0])}). What remains are genuinely different views of particular teams, and those come mostly from <b>${N[o[0]]}, ${N[o[1]]} and ${N[o[2]]}</b> (average gap to the others ${f1(out(o[0]))}, ${f1(out(o[1]))}, ${f1(out(o[2]))}).`}};
+const dh=document.getElementById("heat");
+const drawD=k=>{heat(dh,D[k],{...HO,lo0:0.6,hi0:4});set("t4",T4[k]())};drawD("D_last");
+document.getElementById("dseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#dseg button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawD(b.dataset.k)});
+// 5 co-clustering
+(()=>{const c=D.co;set("t5",`Only two pairs land in the same cluster on nearly every day: <b>TeamRankings + ESPN BPI (${Math.round(100*c[I("tr")][I("espn")])}%)</b> and <b>Opta + DARKO (${Math.round(100*c[I("opta")][I("darko")])}%)</b>. Crafted usually joins TeamRankings (${Math.round(100*c[I("tr")][I("crafted")])}%). The rest float: <b>DNT</b> sides with Opta/DARKO ${Math.round(100*c[I("dnt")][I("darko")])}% of days, <b>Bball-Ref</b> only ${Math.round(100*c[I("br")][I("darko")])}%, <b>Vegas</b> with TeamRankings ${Math.round(100*c[I("vegas")][I("tr")])}%, and <b>CBS</b> never joins anyone.`);
+ heat(document.getElementById("co"),c,{lo:"var(--seq-lo)",hi:"var(--seq-hi)",closeDark:false,lo0:0,hi0:1,f:v=>Math.round(v*100)+"%",lbl:"days in the same cluster"})})();
+// 6 corr
+const TC={C7:()=>{const c=D.C7;return `Over a week, every source moves with the others (correlations 0.55–0.96). <b>TeamRankings and ESPN BPI</b> are nearly identical (${f2(c[I("tr")][I("espn")])}). <b>Vegas</b> is the most independent (${f2(Math.min(...c[I("vegas")].filter((v,j)=>j!==I("vegas"))))}–${f2(Math.max(...c[I("vegas")].filter((v,j)=>j!==I("vegas"))))}), which fits a betting market that moves on more than last night's score.`},
+ C:()=>{const c=D.C;return `Day to day, correlations look much weaker, especially for <b>DARKO (${f2(Math.min(...c[I("darko")].filter((v,j)=>j!==I("darko"))))}–${f2(Math.max(...c[I("darko")].filter((v,j)=>j!==I("darko"))))})</b>. But that is mostly timing: compare the weekly view, and the lag chart below.`}};
+const drawC=k=>{heat(document.getElementById("corr"),D[k],{lo:"var(--seq2-lo)",hi:"var(--seq2-hi)",closeDark:false,lo0:0.2,hi0:1,f:f2,lbl:k==="C7"?"correlation of weekly changes":"correlation of daily changes"});set("t6",TC[k]())};drawC("C7");
+document.getElementById("cseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#cseg button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawC(b.dataset.k)});
+(()=>{const W=760,rh=28,ml=110,mr=40,mt=26,ord=[...O].sort((a,b)=>D.lag[b][0]-D.lag[a][0]),H=mt+ord.length*rh+28;
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("lag"));const X=v=>ml+v*(W-ml-mr);
+ [0,.2,.4,.6,.8,1].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:"var(--grid)"},svg);txt(svg,X(v),H-6,v.toFixed(1),{"text-anchor":"middle"})});
+ const kg=el("g",{},svg);el("circle",{cx:ml+4,cy:10,r:5,fill:"var(--text-primary)"},kg);txt(kg,ml+14,14,"same day");el("circle",{cx:ml+90,cy:10,r:5,fill:"var(--surface-1)",stroke:"var(--text-primary)","stroke-width":1.5},kg);txt(kg,ml+100,14,"one day later");
+ ord.forEach((s,i)=>{const y=mt+i*rh+rh/2,[a,b]=D.lag[s];txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
+  el("line",{x1:X(b),x2:X(a),y1:y,y2:y,stroke:CLC[CL[s]],"stroke-width":2},svg);
+  el("circle",{cx:X(a),cy:y,r:6,fill:CLC[CL[s]],stroke:"var(--surface-1)","stroke-width":1.5},svg);
+  el("circle",{cx:X(b),cy:y,r:6,fill:"var(--surface-1)",stroke:CLC[CL[s]],"stroke-width":2},svg);
+  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b><br>same day ${f2(a)} · one day later ${f2(b)}`)});
+})();
+
+// line helper
+function lines(host,dates,ser,opt){const W=opt.W||980,H=opt.H||300,ml=44,mr=opt.mr||130,mt=14,mb=26;const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},host);
+ const n=dates.length,X=i=>ml+i/(n-1)*(W-ml-mr);let vs=[];ser.forEach(s=>s.v.forEach(v=>v!=null&&vs.push(v)));
+ const lo=opt.lo??Math.floor(Math.min(...vs)/opt.step)*opt.step,hi=opt.hi??Math.ceil(Math.max(...vs)/opt.step)*opt.step;
+ const Y=v=>mt+(hi-v)/(hi-lo)*(H-mt-mb);
+ for(let v=lo;v<=hi+1e-9;v+=opt.step){el("line",{x1:ml,x2:W-mr,y1:Y(v),y2:Y(v),stroke:"var(--grid)"},svg);txt(svg,ml-6,Y(v)+4,+v.toFixed(1),{"text-anchor":"end"})}
+ let mon=0;dates.forEach((d,i)=>{if(new Date(d+"T12:00:00").getDay()===1&&(W>=600||mon++%2===0))txt(svg,X(i),H-8,fmtD(d),{"text-anchor":"middle"})});
+ const ends=[];ser.forEach(s=>{let d="";s.v.forEach((v,i)=>{if(v!=null)d+=(d?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)});
+  el("path",{d,fill:"none",stroke:s.c,"stroke-width":s.w||2,"stroke-dasharray":s.dash||"","stroke-linejoin":"round","stroke-linecap":"round"},svg);ends.push({n:s.n,y:Y(s.v[n-1]),v:s.v[n-1]})});
+ ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<14)ends[i].y=ends[i-1].y+14;
+ ends.forEach(e=>txt(svg,W-mr+8,e.y+4,`${e.n} ${opt.f(e.v)}`,{class:"lbl"}));
+ const xh=el("line",{y1:mt,y2:H-mb,stroke:"var(--text-secondary)",visibility:"hidden"},svg);
+ const hb=el("rect",{x:ml,y:mt,width:W-ml-mr,height:H-mt-mb,fill:"transparent"},svg);
+ hb.addEventListener("mousemove",ev=>{const r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)*W/r.width,i=Math.max(0,Math.min(n-1,Math.round((sx-ml)/(W-ml-mr)*(n-1))));xh.setAttribute("x1",X(i));xh.setAttribute("x2",X(i));xh.setAttribute("visibility","visible");
+  showTip(ev,`<b>${opt.title?opt.title+" · ":""}${fmtD(dates[i])}</b><br>`+ser.map(s=>`<svg width="14" height="8" style="width:14px;display:inline"><line x1="1" x2="13" y1="4" y2="4" stroke="${s.c}" stroke-width="2.5" ${s.dash?`stroke-dasharray="3 2"`:""}/></svg> ${s.n} <b>${s.v[i]==null?"–":opt.f(s.v[i])}</b>`).join("<br>")+(opt.extra?opt.extra(i):""))});
+ hb.addEventListener("mouseleave",()=>{hideTip();xh.setAttribute("visibility","hidden")});}
+
+// 7 convergence
+set("t7",`Yes. The average gap between all sources fell from <b>${f1(first.all)} to ${f1(last.all)}</b> wins per team. The pull group tightened the most (${f1(first.w1)} → ${f1(last.w1)}), largely because Bball-Ref caught up. The gap <i>between</i> the two groups (${f1(first.b)} → ${f1(last.b)}) is still larger than the gap within either one, but not by much now. The most divergent pair, Vegas and Bball-Ref, has halved (${f1(first.vb)} → ${f1(last.vb)}).`);
+lines(document.getElementById("conv"),D.ot.map(o=>o.d),[
+ {n:"Within stretch group",c:"var(--c0)",v:D.ot.map(o=>o.w0)},
+ {n:"Within pull group",c:"var(--c1)",v:D.ot.map(o=>o.w1)},
+ {n:"Between the groups",c:"var(--text-primary)",w:3,v:D.ot.map(o=>o.b)},
+ {n:"All sources",c:"var(--text-secondary)",dash:"5 4",v:D.ot.map(o=>o.all)},
+ {n:"Vegas – Bball-Ref",c:"var(--c2)",dash:"2 3",v:D.ot.map(o=>o.vb)}],{step:1,lo:0,f:f1,mr:190});
+
+// 8 players: shared y
+(()=>{const P=D.pl,vals=[];Object.values(P).forEach(v=>["c0","c1","c2"].forEach(k=>v[k].forEach(x=>x!=null&&vals.push(x))));
+ const lo=Math.floor(Math.min(...vals)/20)*20,hi=Math.ceil(Math.max(...vals)/20)*20;
+ const g=Object.fromEntries(Object.entries(P).map(([p,v])=>[p,v.c0.at(-1)-v.c1.at(-1)]));
+ set("t8",`On the same scale, the players' order matches in every group, and Eristeo's lead is clear in all of them. What changes is the margin: the stretch group projects <b>${Math.min(...Object.values(g)).toFixed(0)}–${Math.max(...Object.values(g)).toFixed(0)} more skins</b> per player than the pull group, and most for Eristeo (${g.Eristeo.toFixed(0)}).`);
+ const host=document.getElementById("pl");host.className="grid2";host.style.gridTemplateColumns="repeat(3,1fr)";
+ ["Eristeo","Brian","Adam"].forEach(p=>{const v=P[p];const d=document.createElement("div");d.innerHTML=`<div style="font-weight:600;margin-bottom:2px">${p} <span style="color:var(--text-secondary);font-weight:400;font-size:12px">gap now ${g[p].toFixed(0)} skins</span></div>`;host.appendChild(d);
+  lines(d,v.d,[{n:"Stretch",c:"var(--c0)",w:2.5,v:v.c0},{n:"All 9",c:"var(--c2)",dash:"4 3",v:v.c2},{n:"Pull",c:"var(--c1)",w:2.5,v:v.c1}],{W:340,H:300,mr:84,step:20,lo,hi,f:x=>x.toFixed(0),title:p,extra:i=>`<br><span class="m">gap ${f1(v.c0[i]-v.c1[i])} · actual skins ${v.act[i]}</span>`})});
+})();
+
+// 9 why
+(()=>{const C=D.contrib,tot=p=>C.filter(c=>c.player===p).reduce((a,c)=>[a[0]+c.lean,a[1]+c.gap],[0,0]);const te=tot("Eristeo"),tb=tot("Brian"),ta=tot("Adam");
+ set("t9",`The gap between groups grows with how far a player's teams are projected from .500 <i>in that player's favor</i>. Eristeo's teams lean <b>${te[0].toFixed(0)} wins</b> his way, against ${ta[0].toFixed(0)} for Adam and ${tb[0].toFixed(0)} for Brian. So the stretch group gives him the most and the pull group takes away the most: a <b>${te[1].toFixed(0)}-skin</b> gap between groups, against ${ta[1].toFixed(0)} for Adam and ${tb[1].toFixed(0)} for Brian. Teams near .500 contribute almost nothing either way.`);
+ const host=document.getElementById("why");host.className="grid2";host.style.gridTemplateColumns="repeat(3,1fr)";
+ const xl=Math.min(...C.map(c=>c.lean)),xh=Math.max(...C.map(c=>c.lean)),yl=Math.min(...C.map(c=>c.gap)),yh=Math.max(...C.map(c=>c.gap));
+ const lo=Math.floor(xl/5)*5,hi=Math.ceil(xh/5)*5,ylo=Math.floor(yl),yhi=Math.ceil(yh);
+ ["Eristeo","Brian","Adam"].forEach(p=>{const cs=C.filter(c=>c.player===p),[tl,tg]=tot(p);
+  const d=document.createElement("div");d.innerHTML=`<div style="font-weight:600;margin-bottom:2px">${p} <span style="color:var(--text-secondary);font-weight:400;font-size:12px">lean ${tl.toFixed(0)} wins · gap ${f1(tg)} skins</span></div>`;host.appendChild(d);
+  const W=330,H=250,ml=34,mr=12,mt=10,mb=30,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},d);
+  const X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr),Y=v=>mt+(yhi-v)/(yhi-ylo)*(H-mt-mb);
+  for(let v=lo;v<=hi;v+=5){el("line",{x1:X(v),x2:X(v),y1:mt,y2:H-mb,stroke:v===0?"var(--axis)":"var(--grid)"},svg);if(v%10===0)txt(svg,X(v),H-mb+14,v>0?"+"+v:v,{"text-anchor":"middle"})}
+  for(let v=ylo;v<=yhi;v++){el("line",{x1:ml,x2:W-mr,y1:Y(v),y2:Y(v),stroke:v===0?"var(--axis)":"var(--grid)"},svg);if(v%2===0)txt(svg,ml-6,Y(v)+4,v,{"text-anchor":"end"})}
+  txt(svg,W-mr,H-4,"wins from .500 in player's favor →",{"text-anchor":"end"});
+  cs.forEach(c=>{const g=el("g",{},svg);el("circle",{cx:X(c.lean),cy:Y(c.gap),r:6,fill:"var(--dot)","fill-opacity":.75,stroke:"var(--surface-1)","stroke-width":1.5},g);
+   if(Math.abs(c.gap)>=3.2||Math.abs(c.lean)>=14)txt(g,X(c.lean)+(c.lean>hi-8?-8:8),Y(c.gap)-6,c.abbr,{"text-anchor":c.lean>hi-8?"end":"start",style:"fill:var(--text-primary);font-size:10px"});
+   hov(g,()=>`<b>${c.team}</b> <span class="m">${p} · ${c.pick}</span><br>Lean: ${sg(c.lean)} wins<br>Group gap: ${sg(c.gap)} skins`)});
+ });
+})();
+
+// 10 calibration
+function drawCal(k){const host=document.getElementById("cal");host.innerHTML="";const c=D.cal[k],ord=[...O].sort((a,b)=>c[b].b-c[a].b);
+ const avg=g=>{const m=O.filter(s=>CL[s]===g);return m.reduce((a,s)=>a+c[s].b,0)/m.length};const g0=Object.values(c)[0].g;
+ const best=[...O].sort((a,b)=>c[a].mae-c[b].mae);
+ const sc=(c.tr.b+c.espn.b)/2,pc=(c.opta.b+c.darko.b)/2,closer=Math.abs(sc-1)<Math.abs(pc-1)?"TeamRankings and ESPN BPI":"Opta and DARKO";
+ set("t10",`Over the ~${Math.round(g0)} games per team since ${fmtD(k)}: <b>TeamRankings and ESPN BPI</b> have slopes of ${f2(c.tr.b)} and ${f2(c.espn.b)}${sc<0.9?" (they stretched too far)":sc>1.1?" (even they did not stretch enough)":" (about right)"}. <b>Opta and DARKO</b> have ${f2(c.opta.b)} and ${f2(c.darko.b)}${pc>1.1?" (they pulled too hard toward .500)":pc<0.9?" (even they did not pull enough)":" (about right)"}. In this window ${closer} come out closer to 1.0. Every 90% range is wide and includes 1.0, and <b>the two start dates point in opposite directions</b> (switch with the buttons above), so the question is open. Smallest average miss: <b>${N[best[0]]} (${f2(c[best[0]].mae)})</b>, ${N[best[1]]} (${f2(c[best[1]].mae)}); largest: ${N[best.at(-1)]} (${f2(c[best.at(-1)].mae)}).`);
+ const W=980,rh=30,ml=110,mr=200,mt=26,H=mt+ord.length*rh+28,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},host);
+ const lo=.2,hi=2,X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr);
+ [.25,.5,.75,1,1.25,1.5,1.75,2].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:v===1?"var(--axis)":"var(--grid)","stroke-width":v===1?1.5:1},svg);txt(svg,X(v),H-6,v.toFixed(2),{"text-anchor":"middle"})});
+ txt(svg,X(.25),mt-10,"← should have pulled more");txt(svg,X(1.98),mt-10,"should have stretched more →",{"text-anchor":"end"});
+ txt(svg,W-mr+30,mt-10,"avg miss (wins)",{});
+ const mmax=Math.max(...O.map(s=>c[s].mae)),mmin=Math.min(...O.map(s=>c[s].mae)),MX=v=>W-mr+30+(v-mmin*.9)/(mmax-mmin*.9)*(mr-80);
+ ord.forEach((s,i)=>{const y=mt+i*rh+rh/2,v=c[s];txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
+  el("line",{x1:X(v.lo),x2:X(v.hi),y1:y,y2:y,stroke:CLC[CL[s]],"stroke-width":3,"stroke-opacity":.35,"stroke-linecap":"round"},svg);
+  mark(svg,s,X(v.b),y,7);txt(svg,X(v.hi)+8,y+4,f2(v.b),{style:"fill:var(--text-primary);font-size:12px"});
+  el("rect",{x:W-mr+30,y:y-6,width:Math.max(2,MX(v.mae)-(W-mr+30)),height:12,rx:2,fill:CLC[CL[s]],"fill-opacity":.8},svg);txt(svg,MX(v.mae)+6,y+4,f2(v.mae),{style:"fill:var(--text-primary);font-size:12px"});
+  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b><br>slope ${f2(v.b)} (90% range ${f2(v.lo)}–${f2(v.hi)})<br>avg miss ${f2(v.mae)} wins per team over ~${Math.round(v.g)} games`)});
+}
+drawCal("2026-10-27");
+document.getElementById("kseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#kseg button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawCal(b.dataset.k)});
+</script></body></html>

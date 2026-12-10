@@ -1,0 +1,167 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What the models do on a day without games</title>
+<style>
+.viz-root{color-scheme:light;--surface-1:#fff;--surface-2:#f5f5f5;--text-primary:#191919;--text-secondary:#666;--grid:#e8e8e8;--axis:#bdbdbd;
+--c0:#257de0;--c1:#f47230;--c2:#8a8a8a;--seq-lo:#eef5fd;--seq-hi:#0e3d7e;--seq2-lo:#fff1e8;--seq2-hi:#9a3a0a;--dot:#555}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#232323;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2e2e2e;--axis:#555;
+--c0:#338ced;--c1:#e76624;--c2:#9a9a9a;--seq-lo:#1f2833;--seq-hi:#84b9f3;--seq2-lo:#2e231d;--seq2-hi:#f4a06f;--dot:#bbb}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#232323;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2e2e2e;--axis:#555;
+--c0:#338ced;--c1:#e76624;--c2:#9a9a9a;--seq-lo:#1f2833;--seq-hi:#84b9f3;--seq2-lo:#2e231d;--seq2-hi:#f4a06f;--dot:#bbb}
+*{box-sizing:border-box}body{margin:0}
+.viz-root{background:var(--surface-1);color:var(--text-primary);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;max-width:1120px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 2px}
+.sub{color:var(--text-secondary);margin:0 0 18px;max-width:860px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 6px;font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:50%;display:inline-block}
+.card{border-top:1px solid var(--grid);padding:22px 0 10px}
+.take{margin:2px 0 10px;max-width:860px}
+.take b{font-weight:650}
+.cap{color:var(--text-secondary);font-size:12px;margin:6px 0 0;max-width:860px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--text-secondary);font-size:11px}
+svg text.lbl{fill:var(--text-primary);font-size:12px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--axis);border-radius:6px;padding:7px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:10;max-width:300px}
+.tip .m{color:var(--text-secondary)}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:6px;overflow:hidden;margin:0 0 8px}
+.seg button{all:unset;cursor:pointer;padding:3px 10px;font-size:12px;color:var(--text-secondary)}
+.seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--text-primary);font-weight:600}
+.hero{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 8px}
+@media (max-width:820px){.hero{grid-template-columns:1fr 1fr}}
+.tile{background:var(--surface-2);border-radius:8px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--text-secondary)}.tile .v{font-size:24px;font-weight:650;margin-top:2px}.tile .s{font-size:12px;color:var(--text-secondary)}
+.box{background:var(--surface-2);border-radius:8px;padding:12px 16px;margin:8px 0 6px;max-width:900px}
+.box h3{font-size:14px;margin:0 0 6px}.box ul{margin:0;padding-left:18px}.box li{margin:3px 0}
+.dyn{min-height:1.4em}
+.dv-up{fill:var(--c0)}.dv-dn{fill:var(--c1)}
+</style></head><body><div class="viz-root">
+<h1>What the models do on a day without games</h1>
+<p class="sub">No games were completed between the <span id="pd"></span> and <span id="ld"></span> snapshots, so every change in that window came from something other than a final score: simulation noise, injury or roster news, or a source still catching up on earlier games. Two earlier days like this (<span id="others"></span>) give a baseline to compare against.</p>
+<div class="hero" id="hero"></div>
+<div class="box"><h3>Main findings</h3><ul id="find"></ul></div>
+
+<section class="card"><h2>1 · Each source's noise floor</h2>
+<p class="take dyn" id="t1"></p>
+<div id="noise"></div>
+<p class="cap">Average change in projected wins per team between consecutive snapshots. Gray bar = average over game days since Oct 27. Dots = the three days without games; the filled dot is the latest. Sorted by the share of a game-day move that also happens without games.</p></section>
+
+<section class="card"><h2>2 · Every team, every source</h2>
+<p class="take dyn" id="t2"></p>
+<div id="heat"></div>
+<p class="cap">Change in projected wins, <span class="pdl"></span> → <span class="ldl"></span>. Blue = up, orange = down. Teams marked ● played the night before the earlier snapshot, so a slow source may still have been reacting to that game.</p></section>
+
+<section class="card"><h2>3 · Who was still catching up on the last games?</h2>
+<p class="take dyn" id="t3"></p>
+<div id="split"></div>
+<p class="cap">Average change per team for the <span id="npl"></span> teams that played the night before the earlier snapshot, against the other teams. A source that has already absorbed those games should move them no more than the rest.</p></section>
+
+<section class="card"><h2>4 · What it did to the player totals</h2>
+<p class="take dyn" id="t4"></p>
+<div id="pl"></div>
+<p class="cap">Change in each player's projected end-of-season skins by source, <span class="pdl"></span> → <span class="ldl"></span>, with no games played.</p></section>
+
+<section class="card"><h2>Caveats</h2>
+<ul class="cap" style="font-size:13px;max-width:900px">
+<li>Only three days without games so far, and the latest pair of snapshots was taken at different times of day. The patterns are consistent across the three days, but the exact numbers are rough.</li>
+<li>Some sources publish to one decimal, so ±0.1 is just rounding.</li>
+<li>A change on a day without games is not necessarily noise. Injury news is real information, and Vegas in particular moves on it. The test used here: noise should point in random directions and tend to reverse the next day. Opta's no-game moves reversed only mildly the following day (correlation −0.13 to −0.23), so they are a mix of the two.</li>
+</ul></section>
+<div class="tip" id="tip"></div></div>
+<script>
+const D={"names": {"tr": "TeamRankings", "espn": "ESPN BPI", "crafted": "Crafted", "vegas": "Vegas", "dnt": "DNT", "opta": "Opta", "darko": "DARKO", "br": "Bball-Ref", "cbs": "CBS", "weighted": "Weighted avg"}, "order": ["tr", "espn", "crafted", "vegas", "dnt", "opta", "darko", "br", "cbs"], "prev": "2026-12-09", "latest": "2026-12-10", "nog": ["2026-11-04", "2026-11-27", "2026-12-10"], "played": ["Atlanta Hawks", "Boston Celtics", "Memphis Grizzlies", "San Antonio Spurs"], "teams": [{"team": "Atlanta Hawks", "v": {"tr": 0.0, "espn": -0.05, "crafted": 0.0, "vegas": 0.0, "dnt": 0.1, "opta": -0.17, "darko": -0.6, "br": -0.1, "cbs": -0.8, "weighted": -0.21}}, {"team": "Boston Celtics", "v": {"tr": 0.0, "espn": -0.01, "crafted": 0.0, "vegas": 0.12, "dnt": 0.0, "opta": -0.22, "darko": 0.9, "br": 0.0, "cbs": 1.1, "weighted": 0.3}}, {"team": "Brooklyn Nets", "v": {"tr": 0.1, "espn": -0.0, "crafted": -0.1, "vegas": 0.0, "dnt": -0.1, "opta": 0.29, "darko": 0.0, "br": -0.1, "cbs": 0.0, "weighted": 0.02}}, {"team": "Charlotte Hornets", "v": {"tr": 0.0, "espn": 0.15, "crafted": 0.0, "vegas": 0.0, "dnt": -0.1, "opta": -0.57, "darko": 0.1, "br": 0.1, "cbs": -0.1, "weighted": 0.01}}, {"team": "Chicago Bulls", "v": {"tr": -0.1, "espn": 0.14, "crafted": 0.0, "vegas": 0.0, "dnt": 0.2, "opta": 0.2, "darko": 0.0, "br": 0.1, "cbs": -0.6, "weighted": -0.14}}, {"team": "Cleveland Cavaliers", "v": {"tr": 0.0, "espn": -0.02, "crafted": 0.0, "vegas": 0.0, "dnt": 0.2, "opta": 0.09, "darko": 0.4, "br": 0.1, "cbs": 0.1, "weighted": 0.02}}, {"team": "Dallas Mavericks", "v": {"tr": 0.0, "espn": 0.14, "crafted": 0.0, "vegas": 0.0, "dnt": 0.1, "opta": 0.62, "darko": 0.2, "br": 0.1, "cbs": 0.3, "weighted": 0.11}}, {"team": "Denver Nuggets", "v": {"tr": -0.1, "espn": -0.17, "crafted": 0.0, "vegas": 0.0, "dnt": 0.1, "opta": 0.18, "darko": 0.0, "br": 0.0, "cbs": 0.0, "weighted": -0.07}}, {"team": "Detroit Pistons", "v": {"tr": -0.1, "espn": -0.55, "crafted": 0.1, "vegas": 0.0, "dnt": -0.3, "opta": 0.03, "darko": -0.4, "br": 0.0, "cbs": -0.3, "weighted": -0.24}}, {"team": "Golden State Warriors", "v": {"tr": 0.0, "espn": 0.62, "crafted": 0.0, "vegas": -0.06, "dnt": 0.1, "opta": -0.02, "darko": 0.1, "br": 0.1, "cbs": -0.8, "weighted": -0.06}}, {"team": "Houston Rockets", "v": {"tr": 0.0, "espn": 0.3, "crafted": 0.1, "vegas": 0.0, "dnt": 0.3, "opta": 0.77, "darko": 0.1, "br": -0.1, "cbs": 0.1, "weighted": 0.1}}, {"team": "Indiana Pacers", "v": {"tr": -0.1, "espn": -0.04, "crafted": -0.1, "vegas": 0.12, "dnt": 0.4, "opta": -0.72, "darko": 0.0, "br": -0.1, "cbs": 1.6, "weighted": 0.4}}, {"team": "Los Angeles Clippers", "v": {"tr": 0.1, "espn": 0.04, "crafted": 0.0, "vegas": 0.0, "dnt": 0.1, "opta": 0.22, "darko": 0.0, "br": -0.1, "cbs": -0.2, "weighted": -0.01}}, {"team": "Los Angeles Lakers", "v": {"tr": 0.0, "espn": -0.05, "crafted": 0.0, "vegas": 0.0, "dnt": -0.7, "opta": 0.27, "darko": -0.2, "br": 0.0, "cbs": -0.4, "weighted": -0.11}}, {"team": "Memphis Grizzlies", "v": {"tr": 0.0, "espn": 0.14, "crafted": 0.1, "vegas": -0.12, "dnt": -0.3, "opta": -0.33, "darko": -0.6, "br": 0.0, "cbs": 0.4, "weighted": 0.1}}, {"team": "Miami Heat", "v": {"tr": -0.1, "espn": -0.03, "crafted": -0.1, "vegas": -0.06, "dnt": 0.4, "opta": -0.1, "darko": -0.1, "br": 0.0, "cbs": -2.0, "weighted": -0.55}}, {"team": "Milwaukee Bucks", "v": {"tr": 0.0, "espn": 0.01, "crafted": 0.1, "vegas": 0.0, "dnt": 0.1, "opta": 0.44, "darko": 0.1, "br": 0.1, "cbs": 0.1, "weighted": 0.03}}, {"team": "Minnesota Timberwolves", "v": {"tr": -0.1, "espn": -0.05, "crafted": 0.0, "vegas": 0.0, "dnt": -0.2, "opta": -0.29, "darko": -0.1, "br": 0.0, "cbs": 0.0, "weighted": -0.04}}, {"team": "New Orleans Pelicans", "v": {"tr": -0.1, "espn": 0.13, "crafted": 0.0, "vegas": 0.0, "dnt": 0.2, "opta": -0.11, "darko": -0.2, "br": 0.0, "cbs": 0.0, "weighted": 0.01}}, {"team": "New York Knicks", "v": {"tr": 0.0, "espn": -0.19, "crafted": -0.1, "vegas": 0.0, "dnt": -0.1, "opta": 0.34, "darko": -0.1, "br": 0.0, "cbs": -0.2, "weighted": -0.1}}, {"team": "Oklahoma City Thunder", "v": {"tr": -0.1, "espn": -0.2, "crafted": 0.1, "vegas": 0.0, "dnt": -0.4, "opta": -0.45, "darko": 0.0, "br": 0.0, "cbs": 0.3, "weighted": 0.0}}, {"team": "Orlando Magic", "v": {"tr": 0.1, "espn": -0.21, "crafted": 0.0, "vegas": 0.0, "dnt": 0.0, "opta": -0.03, "darko": 0.1, "br": 0.0, "cbs": 0.6, "weighted": 0.12}}, {"team": "Philadelphia 76ers", "v": {"tr": 0.1, "espn": -0.09, "crafted": 0.2, "vegas": 0.0, "dnt": 0.3, "opta": 0.05, "darko": -0.1, "br": 0.1, "cbs": 0.4, "weighted": 0.1}}, {"team": "Phoenix Suns", "v": {"tr": 0.1, "espn": -0.02, "crafted": -0.1, "vegas": 0.0, "dnt": 0.3, "opta": 0.08, "darko": 0.1, "br": 0.1, "cbs": 0.2, "weighted": 0.07}}, {"team": "Portland Trail Blazers", "v": {"tr": 0.0, "espn": 0.03, "crafted": -0.1, "vegas": 0.0, "dnt": -1.2, "opta": -0.29, "darko": -0.3, "br": -0.1, "cbs": 0.2, "weighted": 0.06}}, {"team": "Sacramento Kings", "v": {"tr": 0.0, "espn": -0.13, "crafted": 0.0, "vegas": 0.0, "dnt": 0.0, "opta": 0.11, "darko": 0.0, "br": 0.1, "cbs": -0.1, "weighted": -0.06}}, {"team": "San Antonio Spurs", "v": {"tr": 0.1, "espn": 0.15, "crafted": 0.0, "vegas": -0.06, "dnt": 0.0, "opta": -0.27, "darko": 0.7, "br": 0.0, "cbs": 0.6, "weighted": 0.2}}, {"team": "Toronto Raptors", "v": {"tr": -0.1, "espn": -0.95, "crafted": 0.0, "vegas": -0.06, "dnt": 0.9, "opta": 0.23, "darko": -0.1, "br": 0.0, "cbs": 0.1, "weighted": -0.25}}, {"team": "Utah Jazz", "v": {"tr": 0.0, "espn": 0.71, "crafted": 0.0, "vegas": 0.0, "dnt": -0.2, "opta": -0.12, "darko": 0.1, "br": 0.0, "cbs": 0.5, "weighted": 0.3}}, {"team": "Washington Wizards", "v": {"tr": 0.0, "espn": 0.23, "crafted": 0.1, "vegas": 0.0, "dnt": 0.1, "opta": -0.23, "darko": 0.0, "br": 0.0, "cbs": 0.1, "weighted": 0.08}}], "noise": {"tr": {"nog": {"2026-11-04": 0.057, "2026-11-27": 0.037, "2026-12-10": 0.05}, "game": 0.625}, "espn": {"nog": {"2026-11-04": 0.219, "2026-11-27": 0.13, "2026-12-10": 0.185}, "game": 0.605}, "crafted": {"nog": {"2026-11-04": 0.047, "2026-11-27": 0.057, "2026-12-10": 0.047}, "game": 0.51}, "vegas": {"nog": {"2026-11-04": 0.198, "2026-11-27": 0.117, "2026-12-10": 0.021}, "game": 0.282}, "dnt": {"nog": {"2026-11-04": 0.173, "2026-11-27": 0.233, "2026-12-10": 0.25}, "game": 0.728}, "opta": {"nog": {"2026-11-04": 0.284, "2026-11-27": 0.327, "2026-12-10": 0.261}, "game": 0.687}, "darko": {"nog": {"2026-11-04": 0.653, "2026-11-27": 0.0, "2026-12-10": 0.19}, "game": 0.46}, "br": {"nog": {"2026-11-04": 0.057, "2026-11-27": 0.027, "2026-12-10": 0.05}, "game": 0.828}, "cbs": {"nog": {"2026-11-04": 0.05, "2026-11-27": 0.093, "2026-12-10": 0.407}, "game": 0.511}}, "split": {"tr": {"played": 0.03, "rest": 0.05}, "espn": {"played": 0.09, "rest": 0.2}, "crafted": {"played": 0.03, "rest": 0.05}, "vegas": {"played": 0.07, "rest": 0.01}, "dnt": {"played": 0.1, "rest": 0.27}, "opta": {"played": 0.25, "rest": 0.26}, "darko": {"played": 0.7, "rest": 0.11}, "br": {"played": 0.03, "rest": 0.05}, "cbs": {"played": 0.73, "rest": 0.36}}, "moved": {"tr": 15, "espn": 18, "crafted": 13, "vegas": 7, "dnt": 26, "opta": 26, "darko": 22, "br": 15, "cbs": 26}, "total": {"tr": -0.3, "espn": 0.0, "crafted": 0.2, "vegas": -0.12, "dnt": 0.3, "opta": 0.0, "darko": 0.1, "br": 0.3, "cbs": 1.2}, "pl": {"Eristeo": {"tr": -0.1, "espn": -1.0, "crafted": 0.1, "vegas": 0.0, "dnt": -0.9, "opta": 0.92, "darko": -0.4, "br": -0.1, "cbs": -0.7, "weighted": -0.45}, "Adam": {"tr": -0.6, "espn": -0.84, "crafted": 0.5, "vegas": 0.0, "dnt": 2.1, "opta": 0.38, "darko": 0.0, "br": 0.0, "cbs": -0.4, "weighted": -0.46}, "Brian": {"tr": 0.1, "espn": -0.57, "crafted": -0.4, "vegas": 0.0, "dnt": 0.2, "opta": -1.82, "darko": -0.2, "br": -0.4, "cbs": 1.1, "weighted": 0.16}}, "wp": {"Eristeo": [0.7421, 0.744], "Adam": [0.0974, 0.0971], "Brian": [0.1605, 0.1589]}};
+const ns="http://www.w3.org/2000/svg";
+const el=(t,a={},p)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const txt=(p,x,y,s,a={})=>{const t=el("text",{x,y,...a},p);t.textContent=s;return t};
+const N=D.names,O=D.order,fmtD=s=>new Date(s+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const f2=v=>v.toFixed(2),f1=v=>v.toFixed(1),sg=v=>(v>0?"+":v<0?"−":"±")+Math.abs(v).toFixed(1);
+const set=(id,h)=>document.getElementById(id).innerHTML=h;
+const tip=document.getElementById("tip");
+const showTip=(ev,h)=>{tip.innerHTML=h;tip.style.display="block";const w=tip.offsetWidth,hh=tip.offsetHeight;let x=ev.clientX+14,y=ev.clientY+12;if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+hh>innerHeight-8)y=innerHeight-hh-8;tip.style.left=x+"px";tip.style.top=y+"px"};
+const hov=(n,f)=>{n.addEventListener("mousemove",ev=>showTip(ev,f()));n.addEventListener("mouseleave",()=>tip.style.display="none")};
+set("pd",fmtD(D.prev));set("ld",fmtD(D.latest));set("others",D.nog.slice(0,-1).map(fmtD).join(" and "));
+document.querySelectorAll(".pdl").forEach(e=>e.textContent=fmtD(D.prev));document.querySelectorAll(".ldl").forEach(e=>e.textContent=fmtD(D.latest));
+set("npl",D.played.length);
+const L=D.latest,nz=D.noise,share=s=>{const v=Object.values(nz[s].nog);return v.reduce((a,b)=>a+b,0)/v.length/nz[s].game};
+const byShare=[...O].sort((a,b)=>share(b)-share(a));
+const flat=O.filter(s=>Object.values(nz[s].nog).every(v=>v<0.1));
+const noisy=O.filter(s=>Object.values(nz[s].nog).every(v=>v>=0.1)).sort((a,b)=>share(b)-share(a));
+const biggest=[...O].sort((a,b)=>nz[b].nog[L]-nz[a].nog[L])[0];
+const P=Object.keys(D.pl),wpE=D.wp;
+const lead=P.reduce((a,p)=>D.wp[p][1]>D.wp[a][1]?p:a,P[0]);
+set("hero",[
+ ["Games completed","0",`between the ${fmtD(D.prev)} and ${fmtD(D.latest)} snapshots`],
+ ["Biggest mover",N[biggest],`${f2(nz[biggest].nog[L])} wins per team · game-day avg ${f2(nz[biggest].game)}`],
+ ["Didn't move",flat.map(s=>N[s]).join(", "),"±0.1 or less, on all three days without games"],
+ [`${lead}'s win probability`,`${(100*D.wp[lead][0]).toFixed(1)}% → ${(100*D.wp[lead][1]).toFixed(1)}%`,"essentially unchanged"]
+].map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v" style="font-size:20px">${v}</div><div class="s">${s}</div></div>`).join(""));
+const sp=D.split,lag=O.filter(s=>sp[s].played>=0.4&&sp[s].played>2*sp[s].rest);
+const plMax=(()=>{let m=[0,"",""];P.forEach(p=>O.forEach(s=>{if(Math.abs(D.pl[p][s])>Math.abs(m[0]))m=[D.pl[p][s],p,s]}));return m})();
+set("find",[
+ `<b>${flat.map(s=>N[s]).join(", ")} only move when games are played.</b> On all three days without games they changed by 0.1 or less, which is just their rounding.`,
+ `<b>${noisy.map(s=>N[s]).join(", ")} move on every day, games or not:</b> ${noisy.map(s=>`${N[s]} about ${Math.round(100*share(s))}%`).join(", ")} of a normal game-day move. That points to simulation noise, plus injury news, in their daily numbers.`,
+ lag.length?`<b>${lag.map(s=>N[s]).join(" and ")} ${lag.length>1?"were":"was"} still catching up on the last games.</b> ${lag.map(s=>`${N[s]} moved the ${D.played.length} teams that had just played by ${f2(sp[s].played)} wins on average, against ${f2(sp[s].rest)} for the rest`).join("; ")}.`:"",
+ `<b>Vegas stays still without news</b> (${f2(nz.vegas.nog[L])} wins per team today) but moved ${f2(Math.max(...Object.values(nz.vegas.nog)))} on another day without games, presumably on injury or roster news.`,
+ `<b>Single sources moved a player's total by up to ${f1(Math.abs(plMax[0]))} skins with no games played</b> (${N[plMax[2]]}, ${plMax[1]}). The weighted average moved at most ${f1(Math.max(...P.map(p=>Math.abs(D.pl[p].weighted))))}, and win probabilities barely changed. Day-to-day moves of 1–2 skins in a single source are not worth reading into.`
+].filter(Boolean).map(x=>`<li>${x}</li>`).join(""));
+
+// 1 noise floor
+(()=>{set("t1",`The sources split into three kinds. <b>Deterministic</b> (${flat.map(s=>N[s]).join(", ")}): nothing changes unless a game is played. <b>Noisy</b> (${noisy.map(s=>N[s]).join(", ")}): they re-run simulations or pick up news every day, so part of every daily move is noise. <b>Late or batch updaters</b> (DARKO, and CBS today): their no-game moves come mostly from games they had not yet absorbed. <b>Vegas</b> is its own case: still when there is no news, and moving when there is.`);
+ const W=980,rh=32,ml=110,mr=150,mt=28,H=mt+O.length*rh+30,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("noise"));
+ const mx=Math.max(...O.map(s=>Math.max(nz[s].game,...Object.values(nz[s].nog)))),hi=Math.ceil(mx*10)/10,X=v=>ml+v/hi*(W-ml-mr);
+ for(let v=0;v<=hi+1e-9;v+=0.1){el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-24,stroke:"var(--grid)"},svg);txt(svg,X(v),H-8,v.toFixed(1),{"text-anchor":"middle"})}
+ const k=el("g",{},svg);el("rect",{x:ml,y:4,width:18,height:10,rx:2,fill:"var(--c2)","fill-opacity":.45},k);txt(k,ml+24,13,"game-day average");el("circle",{cx:ml+150,cy:9,r:5,fill:"var(--surface-1)",stroke:"var(--text-primary)","stroke-width":1.5},k);txt(k,ml+160,13,"earlier days without games");el("circle",{cx:ml+330,cy:9,r:5.5,fill:"var(--text-primary)"},k);txt(k,ml+341,13,fmtD(L));
+ txt(svg,W-mr+14,mt-10,"no-game ÷ game-day",{});
+ byShare.forEach((s,i)=>{const y=mt+i*rh+rh/2;txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
+  el("rect",{x:ml,y:y-8,width:X(nz[s].game)-ml,height:16,rx:3,fill:"var(--c2)","fill-opacity":.45},svg);
+  Object.entries(nz[s].nog).forEach(([d,v])=>{if(d===L)return;el("circle",{cx:X(v),cy:y,r:5,fill:"var(--surface-1)",stroke:"var(--text-primary)","stroke-width":1.5},svg)});
+  el("circle",{cx:X(nz[s].nog[L]),cy:y,r:5.5,fill:"var(--text-primary)",stroke:"var(--surface-1)","stroke-width":1.5},svg);
+  txt(svg,W-mr+14,y+4,Math.round(100*share(s))+"%",{style:"fill:var(--text-primary);font-size:12px"});
+  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b><br>game-day avg ${f2(nz[s].game)} wins/team<br>`+Object.entries(nz[s].nog).map(([d,v])=>`${fmtD(d)} (no games): ${f2(v)}`).join("<br>"))});
+})();
+
+// 2 diverging heatmap
+(()=>{const T=[...D.teams].sort((a,b)=>a.team.localeCompare(b.team)),cols=[...O,"weighted"];
+ let mx=0;T.forEach(t=>cols.forEach(s=>mx=Math.max(mx,Math.abs(t.v[s]))));
+ const big=[];T.forEach(t=>O.forEach(s=>{if(Math.abs(t.v[s])>=0.7)big.push([t.v[s],t.team,s])}));big.sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]));
+ set("t2",`Most cells are near zero, but a few moves are large for a day with no games: ${big.slice(0,5).map(b=>`${N[b[2]]} ${b[1]} ${sg(b[0])}`).join(", ")}. They rarely agree across sources; for example ESPN BPI took Toronto ${sg(T.find(t=>t.team==="Toronto Raptors").v.espn)} while DNT took it ${sg(T.find(t=>t.team==="Toronto Raptors").v.dnt)}. Moves in opposite directions on the same team look like noise, not news.`);
+ const cw=62,rh=20,ml=190,mt=70,W=ml+cols.length*cw+10,H=mt+T.length*rh+10,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,style:`max-width:${W}px`,role:"img"},document.getElementById("heat"));
+ cols.forEach((s,j)=>txt(svg,0,0,N[s],{class:"lbl",transform:`translate(${ml+j*cw+cw/2+4},${mt-8}) rotate(-45)`,"font-weight":s==="weighted"?700:400}));
+ T.forEach((t,i)=>{const y=mt+i*rh,pl=D.played.includes(t.team);txt(svg,ml-8,y+rh/2+4,(pl?"● ":"")+t.team,{"text-anchor":"end",class:"lbl"});
+  cols.forEach((s,j)=>{const v=t.v[s],k=Math.min(1,Math.abs(v)/1.2),c=Math.abs(v)<0.05?"var(--surface-2)":`color-mix(in oklab, ${v>0?"var(--c0)":"var(--c1)"} ${Math.round(15+85*k)}%, var(--surface-1))`;
+   const r=el("rect",{x:ml+j*cw+1,y:y+1,width:cw-2,height:rh-2,rx:2,fill:c},svg);
+   if(Math.abs(v)>=0.05)txt(svg,ml+j*cw+cw/2,y+rh/2+4,sg(v),{"text-anchor":"middle","pointer-events":"none",style:`font-size:10.5px;fill:${k>.6?"#fff":"var(--text-primary)"};font-variant-numeric:tabular-nums`});
+   hov(r,()=>`<b>${t.team}</b> · ${N[s]}<br>${sg(v)} wins${pl?"<br><span class='m'>played the night before</span>":""}`)})});
+ el("line",{x1:ml+O.length*cw,x2:ml+O.length*cw,y1:mt-4,y2:H-6,stroke:"var(--axis)"},svg);
+})();
+
+// 3 split
+(()=>{set("t3",lag.length?`${lag.map(s=>`<b>${N[s]}</b> moved the teams that had just played by <b>${f2(sp[s].played)}</b> wins on average, against ${f2(sp[s].rest)} for the others`).join("; ")}. That matches the one-day lag found in the cluster analysis: these sources were still absorbing the last games when the earlier snapshot was taken. The other sources moved those teams about as much as the rest, or less (Vegas slightly more, but only by a few hundredths).`:"No source moved the teams that had just played much more than the others.");
+ const W=980,rh=30,ml=110,mr=40,mt=28,ord=[...O].sort((a,b)=>(sp[b].played-sp[b].rest)-(sp[a].played-sp[a].rest)),H=mt+ord.length*rh+28;
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("split"));
+ const hi=Math.ceil(Math.max(...O.map(s=>Math.max(sp[s].played,sp[s].rest)))*10)/10,X=v=>ml+v/hi*(W-ml-mr);
+ for(let v=0;v<=hi+1e-9;v+=0.1){el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:"var(--grid)"},svg);txt(svg,X(v),H-6,v.toFixed(1),{"text-anchor":"middle"})}
+ const k=el("g",{},svg);el("circle",{cx:ml+5,cy:9,r:5.5,fill:"var(--c1)"},k);txt(k,ml+15,13,"teams that had just played");el("circle",{cx:ml+190,cy:9,r:5,fill:"var(--surface-1)",stroke:"var(--text-secondary)","stroke-width":1.5},k);txt(k,ml+200,13,"all other teams");
+ ord.forEach((s,i)=>{const y=mt+i*rh+rh/2,a=sp[s].played,b=sp[s].rest;txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
+  el("line",{x1:X(a),x2:X(b),y1:y,y2:y,stroke:"var(--axis)","stroke-width":2},svg);
+  el("circle",{cx:X(b),cy:y,r:5,fill:"var(--surface-1)",stroke:"var(--text-secondary)","stroke-width":1.5},svg);
+  el("circle",{cx:X(a),cy:y,r:6,fill:"var(--c1)",stroke:"var(--surface-1)","stroke-width":1.5},svg);
+  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b><br>teams that just played ${f2(a)} · others ${f2(b)}`)});
+})();
+
+// 4 players
+(()=>{const host=document.getElementById("pl");host.className="grid2";host.style.gridTemplateColumns="repeat(3,1fr)";
+ set("t4",`With no games played, individual sources still moved player totals by as much as <b>${f1(Math.abs(plMax[0]))} skins</b> (${N[plMax[2]]} for ${plMax[1]}), often in opposite directions for the same player. The weighted average, which blends them, moved at most ${f1(Math.max(...P.map(p=>Math.abs(D.pl[p].weighted))))}. Win probabilities: ${P.map(p=>`${p} ${(100*D.wp[p][0]).toFixed(1)}% → ${(100*D.wp[p][1]).toFixed(1)}%`).join(", ")}.`);
+ let mx=0;P.forEach(p=>O.concat("weighted").forEach(s=>mx=Math.max(mx,Math.abs(D.pl[p][s]))));const hi=Math.ceil(mx);
+ ["Eristeo","Brian","Adam"].filter(p=>P.includes(p)).forEach(p=>{const d=document.createElement("div");d.innerHTML=`<div style="font-weight:600;margin-bottom:4px">${p}</div>`;host.appendChild(d);
+  const cols=[...O,"weighted"],W=330,rh=22,ml=96,mr=36,mt=6,H=mt+cols.length*rh+26,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},d);
+  const X=v=>ml+(v+hi)/(2*hi)*(W-ml-mr);
+  for(let v=-hi;v<=hi;v++){el("line",{x1:X(v),x2:X(v),y1:mt,y2:H-22,stroke:v===0?"var(--axis)":"var(--grid)"},svg);txt(svg,X(v),H-8,v>0?"+"+v:v,{"text-anchor":"middle"})}
+  cols.forEach((s,i)=>{const y=mt+i*rh,v=D.pl[p][s];if(s==="weighted")el("line",{x1:4,x2:W-4,y1:y-1,y2:y-1,stroke:"var(--grid)"},svg);
+   txt(svg,ml-8,y+rh/2+4,N[s],{"text-anchor":"end",class:"lbl","font-weight":s==="weighted"?700:400});
+   const x0=X(0),x1=X(v);el("rect",{x:Math.min(x0,x1),y:y+4,width:Math.max(1.5,Math.abs(x1-x0)),height:rh-8,rx:2,fill:v>=0?"var(--c0)":"var(--c1)"},svg);
+   txt(svg,v>=0?x1+5:x1-5,y+rh/2+4,sg(v),{"text-anchor":v>=0?"start":"end",style:"fill:var(--text-primary);font-size:11px"})});
+ });
+})();
+</script></body></html>
