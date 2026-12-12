@@ -255,6 +255,11 @@ pacman::p_load(httr, jsonlite, rvest, dplyr, tidyr, knitr, kableExtra, tibble, s
 PLAYERS <- c("Eristeo", "Brian", "Adam")
 TEAMS_PER_PLAYER <- 30 / length(PLAYERS)
 SEASON_START <- as.Date("2026-10-20")  # Opening night
+# Games in the Daily Matchups files that are not skins games (by game_id); the league outlook leaves them out.
+# Keep in step with NON_SKINS_GAMES in Daily-Skins-Matchups/skins_today.qmd.
+NON_SKINS_GAMES <- c(
+  "2026-12-11_1"  # NBA Cup final, SAS vs BOS: not a regular-season game
+)
 # Colorblind-friendly palette (Paul Tol's vibrant hues, lightened to read on the dark page;
 # checked for lightness, color-blind separation and contrast against the #2b2b2b card surface)
 colorblind_colors <- c(
@@ -2225,7 +2230,8 @@ lp <- tryCatch({
   days <- seq(SEASON_START, today, by = "day")
   cur <- bind_rows(lapply(days, function(d) tryCatch({
     x <- read.csv(paste0(MATCHUPS_RAW, format(d), ".csv"), stringsAsFactors = FALSE)
-    x$Date <- as.Date(x$Date); x[, c("Date", "Pick", "Expected_Skins", "Actual_Skins")]
+    x$Date <- as.Date(x$Date); if ("game_id" %in% names(x)) x <- x[!(x$game_id %in% NON_SKINS_GAMES), ]
+    x[, c("Date", "Pick", "Expected_Skins", "Actual_Skins")]
   }, error = function(e) NULL, warning = function(w) NULL)))
   cur <- cur %>% filter(!is.na(Actual_Skins), !is.na(Expected_Skins)) %>% arrange(Date)
   if (nrow(cur) < 30) NULL else list(long = long, cur = cur)
