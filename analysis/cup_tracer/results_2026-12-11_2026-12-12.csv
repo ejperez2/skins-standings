@@ -1,0 +1,10 @@
+source,d_BOS,d_SAS,contrast,expected_if_taken_in,weight,weight_90,null_sd,p_one_sided,n_null,null_from,llr,changed_any_team,frozen_pct,slope_lag1,slope_lag2,verdict
+TeamRankings,0.0,-0.1,0.1,1.9,0.05,-0.03 to 0.14,0.1,0.263,782,no-game windows,-164.4,True,0,1.69,1.65,ignored it
+ESPN BPI,0.6,-0.19,0.79,1.45,0.55,0.07 to 1.02,0.42,0.041,782,no-game windows,0.6,True,0,1.29,1.27,took it in (weight uncertain)
+Crafted,-0.1,0.0,-0.1,1.32,-0.08,-0.21 to 0.06,0.11,0.916,782,no-game windows,-81.1,True,14,0.93,1.17,ignored it
+Vegas,0.12,-0.4,0.52,-0.19,,,0.07,0.0,782,no-game windows,-23.5,True,0,-0.31,-0.17,moved toward BOS (no rating expectation: market or lagging)
+DNT,0.3,0.8,-0.5,1.15,-0.43,-1.28 to 0.42,0.59,0.863,782,no-game windows,-3.5,True,0,0.81,1.03,ignored it
+Opta,1.0,-0.32,1.32,1.27,1.04,0.38 to 1.70,0.51,0.005,782,no-game windows,3.4,True,0,1.12,1.13,took it in (weight uncertain)
+DARKO,0.0,0.0,0.0,0.83,0.0,-0.41 to 0.41,0.21,0.652,782,no-game windows,-8.0,False,23,-0.1,0.74,no update in window: cannot tell
+Bball-Ref,-0.1,0.0,-0.1,2.14,-0.05,-0.12 to 0.03,0.1,0.716,782,no-game windows,-263.1,True,7,1.7,1.9,ignored it
+CBS,0.0,0.0,0.0,0.67,0.0,-1.89 to 1.89,0.78,0.523,782,no-game windows,-0.4,False,0,0.28,0.6,no update in window: cannot tell
