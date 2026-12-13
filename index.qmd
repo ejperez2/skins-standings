@@ -505,24 +505,8 @@ vegas_lines <- bind_rows(lapply(vegas_books, function(bk) {
 }))
 if (nrow(vegas_lines) == 0) vegas_lines <- tibble(team = character(), book = character(), line = numeric(), over = numeric(), under = numeric())
 
-# C: Action Network's consensus win totals - a second feed, since Rotowire drops teams whenever its books
-# pull a market (Oct 23, 2026: 15 of 30 teams). The market id changes each season, so look it up by name.
-an_base <- "https://api.actionnetwork.com/web/v1/leagues/4/futures"
-an_get <- function(url) fromJSON(content(GET(url, add_headers(`User-Agent` = "Mozilla/5.0")), as = "text", encoding = "UTF-8"))
-an_lines <- safe_scrape("Action Network", {
-  avail <- an_get(paste0(an_base, "/available"))$futures
-  an_type <- avail$type[grepl("Regular Season - Total Wins", avail$name, fixed = TRUE)][1]
-  if (is.na(an_type)) stop("no win totals market listed")
-  an <- an_get(paste0(an_base, "/", an_type))
-  if (!15 %in% an$books$book_id) stop("no consensus line")
-  as_tibble(an$books$odds[[which(an$books$book_id == 15)]]) %>%   # book 15 = Action Network consensus
-    filter(option_type_id %in% c(72, 73)) %>%                      # 72 = over, 73 = under
-    group_by(team_id) %>%
-    summarise(line = mean(value), over = money[option_type_id == 72][1], under = money[option_type_id == 73][1], .groups = "drop") %>%
-    inner_join(as_tibble(an$teams) %>% select(team_id = id, team = full_name), by = "team_id") %>%
-    transmute(team, book = "actionnetwork", line, over, under)
-}, empty = tibble(team = character(), book = character(), line = numeric(), over = numeric(), under = numeric()))
-vegas_lines <- bind_rows(vegas_lines, an_lines)
+# Action Network's consensus (added Oct 24, 2026 as a second feed) was dropped Dec 13, 2026: for several teams it sat
+# 4-6 wins away from every live Rotowire book at near-even odds, i.e. stale. A team with no Rotowire line uses its previous day's line.
 
 vegas_lines <- vegas_lines %>%
   mutate(
@@ -540,14 +524,10 @@ vegas_lines <- vegas_lines %>%
   ) %>%
   filter(!is.na(adj_line))
 
-# Store as projected WINS - we'll apply draft picks later. Each feed counts once: Rotowire's books are
-# averaged first, then averaged with Action Network's consensus (either feed alone if the other lacks the team).
+# Store as projected WINS - we'll apply draft picks later. Average of every Rotowire book with a line for the team.
 df_skins <- vegas_lines %>%
-  mutate(feed = if_else(book == "actionnetwork", "actionnetwork", "rotowire")) %>%
-  group_by(team, feed) %>%
-  summarise(feed_line = mean(adj_line), books = n(), .groups = "drop") %>%
   group_by(team) %>%
-  summarise(vegas_proj_wins = mean(feed_line), vegas_books = sum(books), vegas_feeds = n(), .groups = "drop")
+  summarise(vegas_proj_wins = mean(adj_line), vegas_books = n(), .groups = "drop")
 if (nrow(df_skins) == 0) cat("Vegas: no sportsbook lines in the feed\n", file = stderr())
 
 # C: Scrape TeamRankings
@@ -882,10 +862,10 @@ if(file.exists(team_vegas_history_file)) {
   team_vegas_history <- tibble(team = character(), vegas_proj_wins = numeric(), date = as.Date(character()), scraped = logical())
 }
 
-# Missing team: carry its last scraped line forward, but only for VEGAS_MAX_CARRY_DAYS.
+# Missing team (no Rotowire book has a line today): use its previous day's line. That is its last scraped line,
+# since a carried day stores the same value; there is no limit on how long a line is carried.
 # Stale feed: in 2025-26 every line froze on Mar 17 for the rest of the season (before that, at least one
 # team's line moved every day), so if no line has moved for VEGAS_FREEZE_DAYS, Vegas is left out of the blend.
-VEGAS_MAX_CARRY_DAYS <- 5
 VEGAS_FREEZE_DAYS <- 3
 last_scraped <- team_vegas_history %>%
   filter(scraped, !is.na(vegas_proj_wins)) %>%
@@ -896,13 +876,10 @@ all_teams_with_vegas <- all_teams %>%
   left_join(vegas_fallback, by = "team", suffix = c("", "_fallback")) %>%
   left_join(last_scraped, by = "team") %>%
   mutate(scraped = !is.na(vegas_proj_wins),
-         carry_age = as.numeric(today - last_date),
          vegas_proj_wins = case_when(scraped ~ vegas_proj_wins,
-                                     !is.na(last_w) & carry_age <= VEGAS_MAX_CARRY_DAYS ~ last_w,
-                                     !is.na(last_w) ~ NA_real_,
+                                     !is.na(last_w) ~ last_w,
                                      TRUE ~ vegas_proj_wins_fallback))
-vegas_carry_dropped <- sum(!all_teams_with_vegas$scraped & !is.na(all_teams_with_vegas$last_w) &
-                             all_teams_with_vegas$carry_age > VEGAS_MAX_CARRY_DAYS)
+vegas_carried <- sum(!all_teams_with_vegas$scraped & !is.na(all_teams_with_vegas$vegas_proj_wins))
 
 # Freeze check: today's scraped lines plus the previous VEGAS_FREEZE_DAYS days, and not one has moved
 recent_vegas <- bind_rows(
@@ -927,6 +904,14 @@ team_vegas_history <- bind_rows(team_vegas_history, current_team_vegas) %>%
 
 # Save updated team vegas history
 write.csv(team_vegas_history, team_vegas_history_file, row.names = FALSE)
+
+# Every book's line, every day (latest run of each date wins), so the Vegas number can be audited or rebuilt later.
+# Added Dec 13, 2026: before then only the blended number was saved, so an earlier feed mix could not be undone.
+vegas_books_file <- "vegas_books_history.csv"
+vegas_books_today <- vegas_lines %>% transmute(date = today, team, book, line, over, under)
+vegas_books_hist <- if (file.exists(vegas_books_file)) read.csv(vegas_books_file, stringsAsFactors = FALSE) %>% mutate(date = as.Date(date)) %>% filter(date != today) else NULL
+if (nrow(vegas_books_today) > 0 || !is.null(vegas_books_hist))
+  write.csv(bind_rows(vegas_books_hist, vegas_books_today) %>% arrange(date, team, book), vegas_books_file, row.names = FALSE)
 
 # NOW create df_final_projections with the backfilled Vegas data
 # Join all data sources to the complete team list
@@ -1544,10 +1529,10 @@ raw_html(
   "<dt>Skins % 2023-26</dt><dd><b>58%, 62%, 59%, 59%</b></dd>",
   "<dt>Winner's skins %</dt><dd><b>61%, 68%, 65%, 66%</b> (6-player leagues; with 3 players each roster is a third of the league, so expect this year's winner to finish with a lower %)</dd>",
   "<dt>Skins % projection</dt><dd>Each team's current skins % &times; 82, added up: where a player finishes if every team keeps its current rate.</dd>",
-  sprintf("<dt>Weighted avg</dt><dd>Now Vegas %.0f%%, TR %.0f%%, ESPN %.0f%%, CBS %.0f%%. The weights are set for each fifth of the season from how accurate each source was in that fifth of the last three seasons, pulled toward equal weights because three seasons are too few to trust bigger differences; they turned out close to equal at every stage. A missing source is re-weighted away. A missing Vegas line is carried forward for up to %d days.%s</dd>",
-          100 * WEIGHTS[["vegas"]], 100 * WEIGHTS[["tr"]], 100 * WEIGHTS[["espn"]], 100 * WEIGHTS[["cbs"]], VEGAS_MAX_CARRY_DAYS,
+  sprintf("<dt>Weighted avg</dt><dd>Now Vegas %.0f%%, TR %.0f%%, ESPN %.0f%%, CBS %.0f%%. The weights are set for each fifth of the season from how accurate each source was in that fifth of the last three seasons, pulled toward equal weights because three seasons are too few to trust bigger differences; they turned out close to equal at every stage. A missing source is re-weighted away. A team with no sportsbook line that day keeps its previous day's Vegas line.%s</dd>",
+          100 * WEIGHTS[["vegas"]], 100 * WEIGHTS[["tr"]], 100 * WEIGHTS[["espn"]], 100 * WEIGHTS[["cbs"]],
           if (vegas_frozen) sprintf(" <b>No Vegas line has moved in %d+ days (stale feed), so Vegas is left out until lines update.</b>", VEGAS_FREEZE_DAYS)
-          else if (vegas_carry_dropped > 0) sprintf(" %d team(s) left out of Vegas: no line for over %d days.", vegas_carry_dropped, VEGAS_MAX_CARRY_DAYS) else ""),
+          else if (vegas_carried > 0) sprintf(" Today %d team(s) use the previous day's line.", vegas_carried) else ""),
   "<dt>BB-Ref, Opta, DARKO, D&amp;T, Crafted</dt><dd>Shown and graded for accuracy but not in the weighted average. Opta (The Analyst), DARKO, Dunks &amp; Threes and Crafted NBA are on trial in 2026-27 and may join the blend next season if they prove accurate.</dd>",
   sprintf(paste0("<dt>Chance to win</dt><dd>%s simulated seasons around the weighted average. It narrows as more games are played. ",
                  "Uncertainty is based on %s. %s The spread combines game-to-game luck in the games left ",
