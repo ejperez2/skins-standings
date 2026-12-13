@@ -67,12 +67,16 @@ GitHub schedules run on UTC, so `publish.yml` has one cron line for CDT and one 
 job lets through only the line that matches Chicago's current offset.
 
 ### Vegas Consensus
-Two feeds, each counted once per team: every sportsbook in Rotowire's win-totals feed (any `<book>_line`
-column, averaged across the books with a line) and Action Network's consensus line (book 15 of its
-"Regular Season - Total Wins" market, looked up by name each run since the market id changes by season).
-Each line is nudged 0.5 win toward the side its odds favor. A team in only one feed uses that feed, so
-Rotowire dropping teams (15 of 30 on Oct 23, 2026) no longer removes Vegas; `vegas_feeds` counts the feeds
-used. If either feed fails it is skipped; if neither has a team, the carry-forward / stale-feed rules apply.
+Every sportsbook in Rotowire's win-totals feed (any `<book>_line` column; in Dec 2026 BetRivers, Caesars, MGM
+and theScore), each line nudged 0.5 win toward the side its odds favor, then averaged across the books with a
+line for the team. A team with no book line that day keeps its previous day's line (no time limit;
+`scraped = FALSE` in `team_vegas_history.csv`). Each book's raw line and odds are saved daily to
+`vegas_books_history.csv`.
+
+Action Network's consensus line was a second feed from Oct 24 to Dec 13, 2026, averaged 50/50 with Rotowire.
+It was dropped: for several teams it sat 4-6 wins away from every live Rotowire book at near-even odds (stale),
+which made Vegas lag the other sources. Only the blended number was saved in that period, so Vegas history
+for Oct 24 - Dec 12, 2026 still includes it and cannot be rebuilt as Rotowire-only.
 
 ### Projection Accuracy
 Once a day (first run at/after 5 AM Central) the page saves every source's projected wins for every team, plus
@@ -153,7 +157,7 @@ plus FanDuel team win totals and final records from Basketball-Reference). Out o
   loss of the best); the Nov 2026 winner backtest disagreed, and the phase-in was dropped (above).
 - Vegas went stale late in seasons (2025-26: every line froze from Mar 17). The page now leaves Vegas out of
   the weighted average when no line has moved for `VEGAS_FREEZE_DAYS` (3; before the freeze, at least one
-  line moved every day) and carries a missing team's line for at most `VEGAS_MAX_CARRY_DAYS` (5).
+  line moved every day) and carries a missing team's previous-day line forward (a 5-day cap was removed Dec 13, 2026).
   `team_vegas_history.csv` marks carried values with `scraped = FALSE`.
 
 **League-total constraint (Nov 2026).** Every game is one win and one loss, so the league always finishes
@@ -340,10 +344,9 @@ The W/L pick for each team is **hardcoded** in the `draft_data` tibble and store
 - ESPN sometimes uses abbreviated team names in the raw HTML
 - The scraper handles this with regex cleaning and standardization
 
-### 2. Vegas Odds (Rotowire + Action Network)
+### 2. Vegas Odds (Rotowire)
 - **URL**: `https://www.rotowire.com/betting/nba/tables/team-futures.php?future=Win%20Totals`
-- **Second feed**: `https://api.actionnetwork.com/web/v1/leagues/4/futures/<market type>` (consensus, book 15;
-  market type found via `/futures/available`). Both are averaged per team; see Vegas Consensus above.
+- **Action Network**: used Oct 24 - Dec 13, 2026, then dropped (stale lines); see Vegas Consensus above.
 - **Method**: JSON API
 - **Books Aggregated**: MGM, DraftKings, Caesars, BetRivers, HardRock, FanDuel, ESPNBet (7 total)
 - **Processing Steps**:
