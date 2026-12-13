@@ -2147,18 +2147,21 @@ if (is.null(h) || nrow(h) == 0) {
                     sw[ng + 2], length(cand), format(min(all_cov), "%b %d"), format(min(all_cov), "%b %d")), 13)
     }
 
-    # Trend: each source's 30-day miss as of each snapshot date, drawn as the gap to the Weighted Average on the same games.
-    # Raw misses sit within ~0.2 wins of each other and all drift together with the schedule, so on a raw axis the lines pile up;
-    # the gap removes the shared drift. Before 30 days have passed the window runs from opening night instead.
+    # Trend: each source's N-day miss (N = 15, 30, 45 or 60, picked on the page) as of each snapshot date, drawn as the gap to the
+    # Weighted Average on the same games. Raw misses sit within ~0.2 wins of each other and all drift together with the schedule,
+    # so on a raw axis the lines pile up; the gap removes the shared drift. Before N days have passed the window runs from opening night.
     # A source missing from the window's first snapshot (added late, or a feed gap) starts at its next full-league snapshot,
     # and is compared with the Weighted Average over that same shorter window.
     cov_dates <- lapply(setNames(nm = setdiff(names(ACC_SOURCES), "baseline")), function(k) {
       if (!k %in% names(h)) return(as.Date(character()))
       sort(unique(h$date[ave(as.numeric(!is.na(h[[k]])), h$date, FUN = sum) >= TIER_MIN_TEAMS]))
     })
-    trend <- bind_rows(lapply(sort(unique(h$date)), function(a) {
-      d0 <- pick_start(a - 30)
-      if (is.na(d0) || d0 < opening) d0 <- opening
+    ACC_WINDOWS <- c(15, 30, 45, 60)
+    acc_cols <- c("TeamRankings" = "#4C9BE8", "ESPN BPI" = "#E26A54", "CBS" = "#22A794", "Vegas" = "#EE9944", "BB-Ref" = "#CC6FA8",
+                  "Opta" = "#B8C94A", "DARKO" = "#9C8AE0", "Dunks & Threes" = "#E0B04A", "Crafted NBA" = "#5BC8D6")
+    win_start <- function(a, nd) { d0 <- pick_start(a - nd); if (is.na(d0) || d0 < opening) opening else d0 }
+    trend_for <- function(nd) bind_rows(lapply(sort(unique(h$date)), function(a) {
+      d0 <- win_start(a, nd)
       starts <- sapply(cov_dates, function(cd) { cd <- cd[cd >= d0]; if (length(cd)) as.numeric(min(cd)) else NA_real_ })
       starts <- c(starts, baseline = starts[["weighted"]])
       starts <- starts[!is.na(starts) & starts < as.numeric(a)]
@@ -2168,29 +2171,40 @@ if (is.null(h) || nrow(h) == 0) {
         x %>% mutate(gap = miss - miss[source == "weighted"]) %>% filter(source %in% names(starts)[starts == st])
       })) %>% mutate(date = a)
     }))
-    if (nrow(trend) > 0 && length(unique(trend$date)) > 1) {
+    acc_views <- list()
+    for (nd in ACC_WINDOWS) {
+      trend <- trend_for(nd)
+      if (nrow(trend) == 0 || length(unique(trend$date)) < 2) next
       trend <- trend %>% filter(source != "baseline") %>% mutate(Source = factor(ACC_SOURCES[source], levels = ACC_SOURCES))
-      # Zoom to the pack: a source whose latest gap is more than 0.3 wins is drawn off the top (the axis is fixed at -0.1 to +0.3) and named in the caption instead
+      # Zoom to the pack: a source whose latest gap is more than 0.3 wins is left off (the top of the axis is +0.3) and named
+      # in the note instead. The bottom of the axis reaches down far enough that no line is cut off (never above -0.2).
       last_gap <- trend %>% group_by(source) %>% filter(date == max(date)) %>% ungroup()
       far <- last_gap %>% filter(gap > 0.3)
-      pack <- trend %>% filter(!source %in% far$source)
-      ylim <- range(c(0, pack$gap)); ylim <- ylim + c(-1, 1) * 0.08 * max(diff(ylim), 0.1)
-      base_gap <- with(score_window(pick_start(latest - 30) %>% { if (is.na(.) || . < opening) opening else . }, latest),
-                       miss[source == "baseline"] - miss[source == "weighted"])
+      pack <- trend %>% filter(!source %in% far$source, source != "weighted")
+      base_gap <- with(score_window(win_start(latest, nd), latest), miss[source == "baseline"] - miss[source == "weighted"])
       off_txt <- c(if (nrow(far) > 0) sprintf("%s %+.2f", ACC_SOURCES[far$source], far$gap),
                    if (length(base_gap) == 1) sprintf(".500 baseline %+.2f", base_gap))
-      acc_cols <- c("TeamRankings" = "#4C9BE8", "ESPN BPI" = "#E26A54", "CBS" = "#22A794", "Vegas" = "#EE9944", "BB-Ref" = "#CC6FA8",
-                    "Opta" = "#B8C94A", "DARKO" = "#9C8AE0", "Dunks & Threes" = "#E0B04A", "Crafted NBA" = "#5BC8D6")
-      acc_ser <- pack %>% filter(source != "weighted") %>% arrange(date) %>% group_by(Source) %>%
+      acc_ser <- pack %>% arrange(date) %>% group_by(Source) %>%
         group_map(~ list(n = as.character(.y$Source), c = unname(acc_cols[as.character(.y$Source)]), d = format(.x$date), v = round(.x$gap, 3)))
-      acc_json <- jsonlite::toJSON(list(ser = acc_ser), auto_unbox = TRUE, na = "null")
-      raw_html("<div id=\"sk-acc\"><div class=\"sk-cttl\">30-day miss vs the Weighted Average</div>",
+      y_lo <- min(-0.2, floor(min(pack$gap, na.rm = TRUE) * 10 - 1e-9) / 10)   # next 0.1 below the lowest point
+      acc_views[[as.character(nd)]] <- list(ser = acc_ser, lo = y_lo, off = off_txt)
+    }
+    if (length(acc_views) > 0) {
+      acc_def <- if ("30" %in% names(acc_views)) "30" else names(acc_views)[1]
+      acc_json <- jsonlite::toJSON(list(views = acc_views, def = acc_def), auto_unbox = TRUE, na = "null")
+      raw_html("<div id=\"sk-acc\"><div class=\"sk-cttl\"><span id=\"sk-acc-ttl\">", acc_def, "-day miss</span> vs the Weighted Average</div>",
+               "<div class=\"sk-tog\"><span>Window</span><span class=\"sk-seg\" id=\"sk-acc-win\">",
+               paste(sprintf("<button type=\"button\" data-v=\"%s\" aria-pressed=\"%s\">%s days</button>", names(acc_views),
+                             tolower(names(acc_views) == acc_def), names(acc_views)), collapse = ""),
+               "</span></div>",
                "<p class=\"sk-cdsc\">Below the zero line = more accurate than our blend. Wins per team. Hover a name in the legend to show only that line in colour. Hover a line to thicken it; click it to keep it thick and hide the tooltip, click again to release.</p>",
                "<div class=\"sk-cleg\" id=\"sk-acc-leg\"></div><div class=\"sk-plot\" id=\"sk-acc-plot\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
-               if (length(off_txt)) paste0("<p class=\"sk-note\">Off the chart (latest): ", paste(off_txt, collapse = "; "), "</p>"),
+               "<p class=\"sk-note\" id=\"sk-acc-off\"></p>",
                "</div><script type=\"application/json\" id=\"sk-acc-data\">", acc_json, "</script>")
-      acc_p(paste0("Each point grades the projections saved 30 days earlier (or on opening night, before 30 days had passed) on the games played since, ",
+      acc_p(paste0("Each point grades the projections saved 15, 30, 45 or 60 days earlier (pick the window above; before that many days had passed, ",
+                   "the window starts on opening night) on the games played since, ",
                    "against the Weighted Average on the same games (a source added later starts from its first full-league projection). ",
+                   "Shorter windows react faster but are noisier; longer ones are steadier. ",
                    "The lines are drawn relative to the Weighted Average because every source's raw miss rises and falls together with the schedule; ",
                    "the gap is what separates them."), 13)
     }
@@ -2658,16 +2672,20 @@ raw_html(
     });
   })();
 
-  // --- Projection accuracy: each source's 30-day miss minus the Weighted Average's, over time ---
+  // --- Projection accuracy: each source's 15/30/45/60-day miss minus the Weighted Average's, over time (window picked by toggle) ---
   var ac = document.getElementById("sk-acc-data");
   if (ac) (function () {
-    var D = JSON.parse(ac.textContent), ser = A(D.ser).map(function (s) {
-      return { n: s.n, c: s.c, w: 2, pts: A(s.d).map(function (d, i) { return [dayN(d), A(s.v)[i]]; }) };
+    var D = JSON.parse(ac.textContent), V = {};
+    Object.keys(D.views).forEach(function (k) {
+      var ser = A(D.views[k].ser).map(function (s) {
+        return { n: s.n, c: s.c, w: 2, pts: A(s.d).map(function (d, i) { return [dayN(d), A(s.v)[i]]; }) };
+      });
+      ser.forEach(function (s) { s.pts.sort(function (a, b) { return a[0] - b[0]; }); s.pts.length && (s.last = s.pts.length - 1); });
+      V[k] = { ser: ser, lo: D.views[k].lo, off: A(D.views[k].off) };
     });
-    ser.forEach(function (s) { s.pts.sort(function (a, b) { return a[0] - b[0]; }); s.pts.length && (s.last = s.pts.length - 1); });
-    var plot = document.getElementById("sk-acc-plot");
-    var leg = document.getElementById("sk-acc-leg");
-    leg.innerHTML = ser.map(function (s) { return '<span tabindex="0" data-n="' + s.n + '"><i class="sk-dot" style="--c:' + s.c + '"></i>' + s.n + "</span>"; }).join("");
+    var cur = D.def;
+    var plot = document.getElementById("sk-acc-plot"), leg = document.getElementById("sk-acc-leg");
+    var ttl = document.getElementById("sk-acc-ttl"), offEl = document.getElementById("sk-acc-off"), win = document.getElementById("sk-acc-win");
     // Hover (or keyboard-focus) a legend name: only that source's line keeps its colour
     var legFocus = function (sp) {
       leg.querySelectorAll("span[data-n]").forEach(function (x) { x.classList.toggle("sk-off", !!sp && x !== sp); });
@@ -2678,13 +2696,29 @@ raw_html(
     leg.addEventListener("focusin", function (e) { legFocus(e.target.closest("span[data-n]")); });
     leg.addEventListener("focusout", function () { legFocus(null); });
     var sg = function (v) { return (v > 0 ? "+" : "") + v.toFixed(2); };
-    var all = []; ser.forEach(function (s) { s.pts.forEach(function (p) { all.push(p[0]); }); });
     var fold = plot.closest("details");
-    jobs.push(function () {
+    function draw() {
       if (fold && !fold.open) return;
+      var v = V[cur], ser = v.ser, all = [];
+      ttl.textContent = cur + "-day miss";
+      offEl.textContent = v.off.length ? "Off the chart (latest): " + v.off.join("; ") : "";
+      offEl.hidden = !v.off.length;
+      leg.innerHTML = ser.map(function (s) { return '<span tabindex="0" data-n="' + s.n + '"><i class="sk-dot" style="--c:' + s.c + '"></i>' + s.n + "</span>"; }).join("");
+      ser.forEach(function (s) { s.pts.forEach(function (p) { all.push(p[0]); }); });
       var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), xt = [];
       for (var k = 0; k <= 3; k++) { var d = Math.round(lo + (hi - lo) * k / 3); if (!xt.length || xt[xt.length - 1][0] !== d) xt.push([d, dayLbl(d)]); }
-      line(plot, ser, { fmt: sg, tick: sg, zero: true, yt: [-0.1, 0, 0.1, 0.2, 0.3], clip: true, hover: true, xt: xt, tipTitle: dayLbl });
+      // y axis: top fixed at +0.3; bottom at -0.2, or lower in 0.1 steps if any line dips below it (never cut off at the bottom)
+      var yt = [], ylo = Math.min(-0.2, v.lo);
+      for (var t = Math.round(ylo * 10); t <= 3; t++) yt.push(t / 10);
+      line(plot, ser, { fmt: sg, tick: sg, zero: true, yt: yt, clip: true, hover: true, xt: xt, tipTitle: dayLbl });
+    }
+    jobs.push(draw);
+    win.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-v]");
+      if (!b || b.getAttribute("data-v") === cur) return;
+      cur = b.getAttribute("data-v");
+      win.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      draw();
     });
   })();
 
