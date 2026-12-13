@@ -491,8 +491,9 @@ df_vegas <- safe_scrape("Vegas", {
 }, empty = tibble(name = character()))
 
 # Vegas consensus: every sportsbook in Rotowire's feed (any "<book>_line" column), so books that are
-# added, renamed or go silent never break the page. Each book's line is nudged 0.5 win toward the side
-# its odds favor, then the books available for a team are averaged.
+# added, renamed or go silent never break the page. Any new book is picked up with no code change (Dec 2026 the feed
+# has empty columns for betr, circasports, draftkings, fanduel and hardrock; they count as soon as they post lines).
+# Each book's line is nudged 0.5 win toward the side its odds favor, then the books available for a team are averaged.
 american_to_prob <- function(odds) case_when(odds < 0 ~ -odds / (-odds + 100), odds > 0 ~ 100 / (odds + 100), TRUE ~ NA_real_)
 book_col <- function(df, col) if (col %in% names(df)) suppressWarnings(as.numeric(df[[col]])) else rep(NA_real_, nrow(df))
 
