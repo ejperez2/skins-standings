@@ -120,6 +120,19 @@ after opening night) are graded "since opening" from their first saved snapshot 
 Crafted NBA (added Oct 27, 2026) has its preseason run (Oct 20) backfilled into the opening-night snapshot, so it
 is graded from opening night like the core sources.
 
+#### Past seasons (inside Projection accuracy)
+A season picker (default 2025-26; also 2024-25, 2023-24, 2022-23, all four combined, and 2023-24 to 2025-26
+combined) shows each source's error against players' final skins (RMSE over the players, 7-day average): a table at
+31.1% of the season, the error by share of the season, and each source's rank. All explanatory text is in collapsed
+notes. The data is static: `analysis/past_accuracy/accuracy_by_stage.py` builds `analysis/past_accuracy/site_data.json`
+from the archive (`archive/history/player_snapshots_2022-25.csv`, `archive/2025-26/standings_history.csv`,
+`archive/history/rosters_and_finals_2022-26.csv`); re-run it only when a season is added.
+
+> **Vegas before 2025-26 is not comprehensive.** Vegas lines were not collected every day in earlier seasons: none
+> in 2022-23; in 2023-24 only from Nov 29, and the player totals moved on just 30 of 162 snapshot days; in 2024-25
+> on 71 of 161 (2025-26: 141 of 180). Stale lines count against Vegas in this analysis, so its accuracy in those
+> seasons, and in the combined views, is understated.
+
 ### Bulls & Mavs prediction markets
 A second chart (fold "Bulls & Mavs: prediction markets") plots Polymarket and Kalshi prices, saved to `market_history.csv` on every render (scheduled runs and
 "Refresh now"; the latest run of each Central date wins; a source that fails keeps what it saved earlier that day). Both APIs are free and keyless:

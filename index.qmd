@@ -2202,6 +2202,54 @@ if (is.null(h) || nrow(h) == 0) {
 }
 ```
 
+```{r past-accuracy, echo=FALSE, results='asis'}
+# Past seasons (2022-23 to 2025-26): each source's error against players' final skins by season stage.
+# Data: analysis/past_accuracy/site_data.json, written by analysis/past_accuracy/accuracy_by_stage.py from the archive
+# (static: re-run the script only when a season is added).
+past_file <- "analysis/past_accuracy/site_data.json"
+if (file.exists(past_file)) {
+  past_views <- c("2025-26" = "2025-26", "2024-25" = "2024-25", "2023-24" = "2023-24", "2022-23" = "2022-23",
+                  "all" = "All four seasons combined", "vegas3" = "2023-24 to 2025-26 combined (seasons with Vegas)")
+  raw_html(
+    "<div class=\"sk-chart\" id=\"sk-past\" style=\"margin-top:14px\">",
+    "<div class=\"sk-crow\"><div><div class=\"sk-cttl\">Past seasons: how accurate was each source?</div></div>",
+    "<div class=\"sk-nbactl\" style=\"margin:0\"><label>Season <select id=\"sk-past-sel\">",
+    paste(sprintf("<option value=\"%s\"%s>%s</option>", names(past_views), ifelse(names(past_views) == "2025-26", " selected", ""), past_views), collapse = ""),
+    "</select></label></div></div>",
+    "<details class=\"sk-more\"><summary>What this shows</summary><p>Each source's projected skins for every player, compared with the ",
+    "player's final skins. Error is in skins, averaged over the players as RMSE (lower is better). Pick a past season, or one of the two combined views.</p></details>",
+    "<div class=\"sk-cttl\" style=\"margin-top:10px\">At 31.1% of the season <span id=\"sk-past-when\" style=\"font-weight:400;color:var(--sk-muted)\"></span></div>",
+    "<div class=\"sk-tablewrap\" style=\"margin-top:4px\"><table class=\"sk-table\" id=\"sk-past-tbl\" data-quarto-disable-processing=\"true\"><thead><tr>",
+    "<th>Source</th><th>Rank</th><th>Error</th><th>Avg miss</th><th>Bias</th><th>Order match</th><th>Places right</th><th>Picked winner</th><th>Seasons</th>",
+    "</tr></thead><tbody></tbody></table></div>",
+    "<details class=\"sk-more\"><summary>About this table</summary><p>Ranked by error averaged over the 7 days before. Bias is projected minus final ",
+    "(positive = projected too many skins). Order match is how closely the source's player order matched the final order (1 = exactly). ",
+    "Places right counts players put in their exact final place. Picked winner says whether the source had the eventual winner first. ",
+    "Combined views average these over the seasons (Picked winner becomes the share of seasons).</p></details>",
+    "<div class=\"sk-cttl\" style=\"margin-top:12px\">Error as the season progressed</div>",
+    "<div class=\"sk-cleg\" id=\"sk-past-leg-a\"></div><div class=\"sk-plot\" id=\"sk-past-a\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
+    "<details class=\"sk-more\"><summary>About this chart</summary><p>Error in skins (7-day average) by share of the season played. ",
+    "The dashed line marks 31.1%. The axis stops at 40 skins: early in a season Current pace and BB-Ref miss by more (up to about 70), and the tooltip shows those values. Hover a name in the legend to show only that line in colour.</p></details>",
+    "<div class=\"sk-cttl\" style=\"margin-top:12px\">Ranking as the season progressed</div>",
+    "<div class=\"sk-cleg\" id=\"sk-past-leg-b\"></div><div class=\"sk-plot\" id=\"sk-past-b\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
+    "<details class=\"sk-more\"><summary>About this chart</summary><p>1 = most accurate (lowest 7-day error). Sampled weekly in a single season ",
+    "and every 4% of the season in a combined view, from the point when every source in the view was tracked.</p></details>",
+    "<details class=\"sk-more\"><summary>How this is worked out, and caveats</summary>",
+    "<p><b>Vegas before 2025-26 is not comprehensive.</b> Its lines were not collected every day: none in 2022-23; in 2023-24 only from Nov 29, ",
+    "and the player totals moved on just 30 of 162 snapshot days; in 2024-25 on 71 of 161 (2025-26: 141 of 180). ",
+    "Stale lines count against Vegas in this analysis, so its earlier-season accuracy is understated.</p>",
+    "<p>Five or six players a season, four seasons: one team's swing moves a season's numbers a lot, so gaps of a skin or two are mostly noise. ",
+    "Combined views put each season in 1%-of-season steps and average the seasons that have the source (at least two), for sources tracked in three or more seasons. ",
+    "Vegas's \"all four seasons\" line covers three; the 2023-24 to 2025-26 view compares every source on those same three. ",
+    "Vegas lines also stopped moving late in past seasons (2025-26: from Mar 17), which is why its error flattens or climbs at the end.</p>",
+    "<p>2022-23 had 5 players with 6 teams each; later seasons 6 players with 5 teams. Source avg is the plain mean of that season's tracked sources. ",
+    "Weighted avg (2025-26 only) is that season's own weighted average. Current pace is each player's skins rate so far times 82 games per team. ",
+    "numberFire, FiveThirtyEight and Pythagorean show only in the seasons they were tracked. Season share is team games played out of all teams x 82. ",
+    "Made by <code>analysis/past_accuracy/accuracy_by_stage.py</code>.</p></details>",
+    "</div><script type=\"application/json\" id=\"sk-past-data\">", paste(readLines(past_file, warn = FALSE), collapse = ""), "</script>")
+}
+```
+
 ```{r accuracy-close, echo=FALSE, results='asis'}
 raw_html("</div></details>")
 ```
@@ -2566,6 +2614,7 @@ raw_html(
       svg += '<path class="sk-ln" data-w="' + s.w + '" d="' + d + '"' + (o.clip ? ' clip-path="url(#sk-clip)"' : "") + ' fill="none" stroke="' + s.c + '" stroke-width="' + s.w + '" stroke-linejoin="round" stroke-linecap="round"' + (s.dash ? ' stroke-dasharray="' + s.dash + '"' : "") + "/>";
       if (s.dots) s.pts.forEach(function (p) { svg += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="3.5" fill="' + s.c + '" stroke="#2b2b2b" stroke-width="1.5"/>'; });
     });
+    if (o.vx != null && o.vx >= x0 && o.vx <= x1) svg += '<line x1="' + X(o.vx) + '" x2="' + X(o.vx) + '" y1="' + m.t + '" y2="' + (Hh - m.b) + '" stroke="#888" stroke-dasharray="4 4"/>';
     svg += '<line class="sk-xh" y1="' + m.t + '" y2="' + (Hh - m.b) + '" stroke="#888" visibility="hidden"/>' +
       '<rect class="sk-hit" x="' + m.l + '" y="0" width="' + (W - m.l - m.r) + '" height="' + Hh + '" fill="transparent"/></svg>';
     host.innerHTML = svg + '<div class="sk-tip" hidden></div>';
@@ -2710,6 +2759,51 @@ raw_html(
       win.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
       draw();
     });
+  })();
+
+  // --- Past seasons accuracy (analysis/past_accuracy): 31.1% table, error and rank by season share; season picker ---
+  var pa = document.getElementById("sk-past-data");
+  if (pa) (function () {
+    var D = JSON.parse(pa.textContent);
+    var COL = { "Vegas": "#EE9944", "Weighted avg": "#EEEEEE", "Source avg": "#9C8AE0", "ESPN BPI": "#E26A54", "TeamRankings": "#4C9BE8",
+      "CBS": "#22A794", "BB-Ref": "#CC6FA8", "Current pace": "#8A939D", "numberFire": "#B8C94A", "FiveThirtyEight": "#E0B04A", "Pythagorean": "#5BC8D6" };
+    var ORDER = Object.keys(COL);
+    var sel = document.getElementById("sk-past-sel"), tb = document.querySelector("#sk-past-tbl tbody"), when = document.getElementById("sk-past-when");
+    var pa1 = document.getElementById("sk-past-a"), pb = document.getElementById("sk-past-b");
+    var la = document.getElementById("sk-past-leg-a"), lb = document.getElementById("sk-past-leg-b");
+    var cur = D[sel.value] ? sel.value : "2025-26";
+    var f1 = function (v) { return v == null ? "&ndash;" : v.toFixed(1); };
+    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+    [[la, pa1], [lb, pb]].forEach(function (q) {
+      var foc = function (sp) { q[0].querySelectorAll("span[data-n]").forEach(function (x) { x.classList.toggle("sk-off", !!sp && x !== sp); }); if (q[1]._focus) q[1]._focus(sp ? sp.getAttribute("data-n") : null); };
+      q[0].addEventListener("pointerover", function (e) { foc(e.target.closest("span[data-n]")); });
+      q[0].addEventListener("pointerleave", function () { foc(null); });
+    });
+    var xt = [0, 20, 40, 60, 80, 100].map(function (p) { return [p, p + "%"]; });
+    var tipTitle = function (p) { return p.toFixed(1) + "% of the season"; };
+    var fold = pa1.closest("details");
+    function draw() {
+      if (fold && !fold.open) return;
+      var v = D[cur], comb = cur.indexOf("20") !== 0;
+      var ms = ORDER.filter(function (m) { return v.err[m]; });
+      when.textContent = v.date ? "(" + v.date + ")" : "(combined)";
+      tb.innerHTML = A(v.table).map(function (r) {
+        return "<tr><td><i class=\"sk-dot\" style=\"--c:" + COL[r[0]] + "\"></i>" + esc(r[0]) + "</td><td>" + r[1] + "</td><td>" + f1(r[2]) + "</td><td>" + f1(r[3]) +
+          "</td><td>" + (r[4] > 0 ? "+" : "") + f1(r[4]) + "</td><td>" + r[5].toFixed(2) + "</td><td>" + (comb ? r[6].toFixed(1) : r[6]) +
+          "</td><td>" + (comb ? Math.round(100 * r[7]) + "%" : (r[7] ? "Yes" : "No")) + "</td><td>" + r[8] + "</td></tr>";
+      }).join("");
+      var legHtml = ms.map(function (m) { return '<span tabindex="0" data-n="' + esc(m) + '"><i class="sk-dot" style="--c:' + COL[m] + '"></i>' + esc(m) + "</span>"; }).join("");
+      la.innerHTML = legHtml; lb.innerHTML = legHtml;
+      var sa = ms.map(function (m) { return { n: m, c: COL[m], w: m === "Vegas" ? 2.6 : 1.8, dash: m === "Current pace" ? "5 4" : null, pts: A(v.err[m]) }; });
+      // y axis 0-40 skins: early-season Current pace and BB-Ref run far higher and are clipped (shown in the tooltip)
+      line(pa1, sa, { fmt: function (x) { return x.toFixed(1); }, tick: function (t) { return t.toFixed(0); }, yt: [0, 10, 20, 30, 40], clip: true, hover: true, xt: xt, tipTitle: tipTitle, vx: 31.1 });
+      var rk = ms.filter(function (m) { return v.rank[m]; }), yt = [];
+      for (var k = 1; k <= rk.length; k++) yt.push(k);
+      var sb = rk.map(function (m) { return { n: m, c: COL[m], w: 2, dots: true, dash: m === "Current pace" ? "5 4" : null, pts: A(v.rank[m]) }; });
+      line(pb, sb, { fmt: function (x) { return "#" + x; }, tick: function (t) { return t; }, yt: yt, rev: true, hover: true, xt: xt, tipTitle: tipTitle, vx: 31.1 });
+    }
+    jobs.push(draw);
+    sel.addEventListener("change", function () { cur = sel.value; draw(); });
   })();
 
   // --- Bulls & Mavs odds trends (ESPN BPI + Basketball-Reference): pick a measure, both teams over time ---
