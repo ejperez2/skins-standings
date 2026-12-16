@@ -77,6 +77,18 @@ with body `{"ref":"main"}` and a fine-grained token limited to this repo with Ac
 dispatched runs always publish.
 
 ### Vegas Consensus
+
+> **2026-27 data caveat: this season's Vegas estimates were tainted by the scraper pulling unhelpful data.**
+> - **Oct 24 - Dec 12, 2026 (not fixable):** the Vegas number was a 50/50 blend with Action Network, whose lines
+>   for several teams were stale, 4-6 wins away from every live sportsbook. Only the blend was saved, so these days
+>   cannot be rebuilt; Vegas lagged the other sources throughout.
+> - **Dec 14, 2026 (fixed):** the feed's only line for 12 teams was a one-sided Caesars price (over odds only,
+>   1-2.5 wins off the main line), which moved Vegas by up to 4 skins for a day. Rebuilt from
+>   `vegas_books_history.csv` (also Dallas on Dec 13); the day's win probabilities and `forecast_log.csv` still
+>   show what was published.
+>
+> When grading Vegas's accuracy, fitting source weights or comparing this season with past ones, treat Vegas
+> before Dec 13, 2026 as unreliable, and expect the Dec 14 forecasts in `forecast_log.csv` to reflect bad lines.
 Every sportsbook in Rotowire's win-totals feed (any `<book>_line` column; in Dec 2026 BetRivers, Caesars, MGM
 and theScore), each line nudged 0.5 win toward the side its odds favor, then averaged across the books with a
 line for the team. A line counts only if the book prices both the over and the under: on Dec 14, 2026 Caesars
