@@ -255,7 +255,7 @@
 2026-12-16,"Chicago Bulls","mgm",28.5,-110,-110
 2026-12-16,"Chicago Bulls","thescore",28.5,-115,-115
 2026-12-16,"Cleveland Cavaliers","betrivers",41.5,-121,-110
-2026-12-16,"Cleveland Cavaliers","caesars",44.5,200,NA
+2026-12-16,"Cleveland Cavaliers","caesars",41.5,-110,-110
 2026-12-16,"Cleveland Cavaliers","mgm",41.5,-110,-110
 2026-12-16,"Cleveland Cavaliers","thescore",41.5,-120,-110
 2026-12-16,"Dallas Mavericks","betrivers",41.5,-110,-121
@@ -263,7 +263,7 @@
 2026-12-16,"Dallas Mavericks","mgm",40.5,-130,105
 2026-12-16,"Dallas Mavericks","thescore",41.5,-115,-115
 2026-12-16,"Denver Nuggets","betrivers",47.5,-125,-106
-2026-12-16,"Denver Nuggets","caesars",49.5,160,NA
+2026-12-16,"Denver Nuggets","caesars",47.5,100,-120
 2026-12-16,"Denver Nuggets","mgm",47.5,-120,100
 2026-12-16,"Denver Nuggets","thescore",47.5,-125,-105
 2026-12-16,"Detroit Pistons","betrivers",50.5,100,-132
@@ -339,7 +339,7 @@
 2026-12-16,"Sacramento Kings","mgm",15.5,-105,-115
 2026-12-16,"Sacramento Kings","thescore",15.5,-120,-110
 2026-12-16,"San Antonio Spurs","betrivers",61.5,-121,-110
-2026-12-16,"San Antonio Spurs","caesars",59.5,-220,NA
+2026-12-16,"San Antonio Spurs","caesars",61.5,-125,105
 2026-12-16,"San Antonio Spurs","mgm",61.5,-110,-110
 2026-12-16,"San Antonio Spurs","thescore",61.5,-120,-110
 2026-12-16,"Toronto Raptors","betrivers",41.5,-125,-106
