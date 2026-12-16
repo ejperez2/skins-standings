@@ -63,8 +63,18 @@ that data is archived in `archive/2025-26/`.)
 
 ### Update Schedule (2026-27, Central time)
 Every 4 hours at 6 AM, 10 AM, 2 PM and 6 PM, then hourly 8 PM - 2 AM, plus every push to `main`.
-GitHub schedules run on UTC, so `publish.yml` has one cron line for CDT and one for CST; a small `gate`
-job lets through only the line that matches Chicago's current offset.
+
+GitHub drops or delays most scheduled triggers on this repo: by Dec 2026 only 2-3 of the 22 a day fired, some 1-15
+hours late, and half of those were the wrong daylight-saving line and skipped, so the page sometimes went 20+ hours
+without an update. Since Dec 16, 2026 `publish.yml` asks every 30 minutes (`7,37 * * * *`, off the busy :00) and a
+small `gate` job decides: a scheduled trigger publishes only if one of the slots above (Central time) has passed since
+the last publish (the last commit to `forecast_log.csv`). Whichever trigger arrives first after a slot catches it up;
+the rest exit in seconds. Runs share one concurrency group, so two never publish at once.
+
+If GitHub still drops too many, the reliable backstop is an outside scheduler (e.g. cron-job.org, time zone
+America/Chicago, at the slot times) sending `POST https://api.github.com/repos/<owner>/skins-standings/actions/workflows/publish.yml/dispatches`
+with body `{"ref":"main"}` and a fine-grained token limited to this repo with Actions: read and write. Manual and
+dispatched runs always publish.
 
 ### Vegas Consensus
 Every sportsbook in Rotowire's win-totals feed (any `<book>_line` column; in Dec 2026 BetRivers, Caesars, MGM
@@ -608,7 +618,7 @@ Adam:     #22A794 (Teal)
 **Triggers**:
 1. **Push to main branch**: Immediate render on code changes
 2. **Manual dispatch**: Button in Actions tab for on-demand renders
-3. **Scheduled cron jobs**: 9 times daily at strategic times
+3. **Scheduled cron jobs**: every 30 min; the `gate` job publishes only when a slot is due (see Update Schedule above; the table below is the 2025-26 schedule)
 
 ### Schedule (Central Time → UTC)
 

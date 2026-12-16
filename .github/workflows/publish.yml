@@ -4,17 +4,24 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # Central time: every 4 hours at 6 AM, 10 AM, 2 PM, 6 PM, then hourly 8 PM - 2 AM
+  # GitHub drops or delays most scheduled triggers on this repo (Dec 2026: 2-3 of 22 a day fired, some 1-15 hours
+  # late), so the schedule only asks often; the gate decides whether a publish is due. Odd minutes avoid the :00 rush.
   schedule:
-    - cron: '0 1-7,11,15,19,23 * * *'   # CDT (UTC-5)
-    - cron: '0 0,2-8,12,16,20 * * *'    # CST (UTC-6)
+    - cron: '7,37 * * * *'
 
 permissions:
   contents: write
 
+# One publish at a time, so a late trigger that lands mid-run waits and then sees that run's publish
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 jobs:
-  # GitHub schedules run on UTC; Chicago is UTC-5 (CDT) or UTC-6 (CST). Each Central time has a CDT
-  # and a CST cron line above - this job lets through only the one that matches today's clock.
+  # Publish slots, Central time: 6 AM, 10 AM, 2 PM, 6 PM, then hourly 8 PM - 2 AM. A scheduled trigger publishes
+  # if a slot has passed since the last publish (the last commit to forecast_log.csv, written by every publish),
+  # so whichever trigger GitHub delivers first after a slot catches it up, however late. Pushes and manual runs
+  # always publish.
   gate:
     runs-on: ubuntu-latest
     outputs:
@@ -23,17 +30,33 @@ jobs:
       - id: check
         env:
           EVENT: ${{ github.event_name }}
-          CRON: ${{ github.event.schedule }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           run=true
-          zone=$(TZ=America/Chicago date +%Z)
           if [ "$EVENT" = "schedule" ]; then
-            case "$CRON" in
-              "0 1-7,11,15,19,23 * * *") [ "$zone" = "CDT" ] || run=false ;;
-              "0 0,2-8,12,16,20 * * *") [ "$zone" = "CST" ] || run=false ;;
-            esac
+            last=$(gh api "repos/$REPO/commits?path=forecast_log.csv&per_page=1" --jq '.[0].commit.committer.date' 2>/dev/null || true)
+            run=$(LAST="$last" python3 - <<'PY'
+          import os
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+          ct = ZoneInfo("America/Chicago")
+          SLOTS = [0, 1, 2, 6, 10, 14, 18, 20, 21, 22, 23]
+          now = datetime.now(ct)
+          # most recent slot at or before now (today, else yesterday's last slot)
+          slot = max((now.replace(hour=h, minute=0, second=0, microsecond=0) - timedelta(days=d)
+                      for d in (0, 1) for h in SLOTS
+                      if now.replace(hour=h, minute=0, second=0, microsecond=0) - timedelta(days=d) <= now))
+          try:
+              last = datetime.fromisoformat(os.environ["LAST"].replace("Z", "+00:00"))
+          except ValueError:
+              last = None   # can't tell when the last publish was: publish
+          print("true" if last is None or last < slot else "false")
+          print(f"slot {slot:%Y-%m-%d %H:%M %Z}, last publish {last}", file=__import__("sys").stderr)
+          PY
+          )
           fi
-          echo "event=$EVENT cron='$CRON' chicago=$zone -> run=$run"
+          echo "event=$EVENT -> run=$run"
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
   publish:
