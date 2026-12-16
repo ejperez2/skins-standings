@@ -69,9 +69,16 @@ job lets through only the line that matches Chicago's current offset.
 ### Vegas Consensus
 Every sportsbook in Rotowire's win-totals feed (any `<book>_line` column; in Dec 2026 BetRivers, Caesars, MGM
 and theScore), each line nudged 0.5 win toward the side its odds favor, then averaged across the books with a
-line for the team. A team with no book line that day keeps its previous day's line (no time limit;
-`scraped = FALSE` in `team_vegas_history.csv`). Each book's raw line and odds are saved daily to
-`vegas_books_history.csv`.
+line for the team. A line counts only if the book prices both the over and the under: on Dec 14, 2026 Caesars
+was the only book for 12 teams, each with an over price only (+180, -170, ...) 1-2.5 wins off every other book's
+main line, and those off-market lines briefly moved Vegas 4 skins. A team with no two-sided book line that day keeps
+its previous day's line (no time limit; `scraped = FALSE` in `team_vegas_history.csv`). Each book's raw line and
+odds, one-sided ones included, are saved daily to `vegas_books_history.csv`.
+
+Dec 13-14, 2026 Vegas history was rebuilt from `vegas_books_history.csv` under this rule (Dallas on Dec 13; 12 teams
+on Dec 14), along with the Dec 14 `team_projection_history.csv` rows and the Vegas, weighted average, source average
+and max projection columns of `standings_history.csv`. Win probabilities and ranges for those days, and
+`forecast_log.csv`, are left as published.
 
 Action Network's consensus line was a second feed from Oct 24 to Dec 13, 2026, averaged 50/50 with Rotowire.
 It was dropped: for several teams it sat 4-6 wins away from every live Rotowire book at near-even odds (stale),

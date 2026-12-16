@@ -517,15 +517,19 @@ vegas_lines <- vegas_lines %>%
     line = if_else(!is.na(line) & line >= 10 & line <= 72, line, NA_real_),
     p_over = american_to_prob(over),
     p_under = american_to_prob(under),
-    shift = case_when(is.na(p_over) | is.na(p_under) ~ 0,
-                      p_over > p_under ~ 0.5,     # over is favored -> true number a bit higher
+    shift = case_when(p_over > p_under ~ 0.5,     # over is favored -> true number a bit higher
                       p_under > p_over ~ -0.5,
                       TRUE ~ 0),
-    adj_line = line + shift
-  ) %>%
-  filter(!is.na(adj_line))
+    # A line needs both an over and an under price. On Dec 14, 2026 Caesars was the only book for 12 teams, each
+    # with an over price only (+180, -170, ...) 1-2.5 wins off every other book's main line: off-market lines,
+    # not the win total. A one-sided line is ignored, so a team with no two-sided line keeps its previous day's line.
+    adj_line = if_else(is.na(p_over) | is.na(p_under), NA_real_, line + shift)
+  )
+# Every book's raw line is saved (vegas_books_history.csv) for auditing, also the ones ignored here
+vegas_books_raw <- vegas_lines %>% filter(!is.na(line))
+vegas_lines <- vegas_lines %>% filter(!is.na(adj_line))
 
-# Store as projected WINS - we'll apply draft picks later. Average of every Rotowire book with a line for the team.
+# Store as projected WINS - we'll apply draft picks later. Average of every Rotowire book with a two-sided line for the team.
 df_skins <- vegas_lines %>%
   group_by(team) %>%
   summarise(vegas_proj_wins = mean(adj_line), vegas_books = n(), .groups = "drop")
@@ -909,7 +913,7 @@ write.csv(team_vegas_history, team_vegas_history_file, row.names = FALSE)
 # Every book's line, every day (latest run of each date wins), so the Vegas number can be audited or rebuilt later.
 # Added Dec 13, 2026: before then only the blended number was saved, so an earlier feed mix could not be undone.
 vegas_books_file <- "vegas_books_history.csv"
-vegas_books_today <- vegas_lines %>% transmute(date = today, team, book, line, over, under)
+vegas_books_today <- vegas_books_raw %>% transmute(date = today, team, book, line, over, under)
 vegas_books_hist <- if (file.exists(vegas_books_file)) read.csv(vegas_books_file, stringsAsFactors = FALSE) %>% mutate(date = as.Date(date)) %>% filter(date != today) else NULL
 if (nrow(vegas_books_today) > 0 || !is.null(vegas_books_hist))
   write.csv(bind_rows(vegas_books_hist, vegas_books_today) %>% arrange(date, team, book), vegas_books_file, row.names = FALSE)
