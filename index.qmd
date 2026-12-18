@@ -2205,9 +2205,18 @@ if (is.null(h) || nrow(h) == 0) {
 ```{r past-accuracy, echo=FALSE, results='asis'}
 # Past seasons (2022-23 to 2025-26): each source's error against players' final skins by season stage.
 # Data: analysis/past_accuracy/site_data.json, written by analysis/past_accuracy/accuracy_by_stage.py from the archive
-# (static: re-run the script only when a season is added).
+# (static: re-run the script only when a season is added). The ranking table shown is the one from the past day (or 1% bin,
+# in a combined view) nearest this season's progress, so it moves with the season.
 past_file <- "analysis/past_accuracy/site_data.json"
 if (file.exists(past_file)) {
+  past_now <- min(100, season_completion_pct)
+  past_site <- lapply(jsonlite::fromJSON(past_file, simplifyVector = FALSE), function(v) {
+    tb <- v$tables
+    i <- which.min(abs(vapply(tb, function(t) as.numeric(t[[1]]), numeric(1)) - past_now))
+    v$pct <- tb[[i]][[1]]; v$date <- tb[[i]][[2]]; v$table <- tb[[i]][[3]]; v$tables <- NULL
+    v
+  })
+  past_json <- jsonlite::toJSON(past_site, auto_unbox = TRUE, null = "null", digits = NA)
   past_views <- c("2025-26" = "2025-26", "2024-25" = "2024-25", "2023-24" = "2023-24", "2022-23" = "2022-23",
                   "all" = "All four seasons combined", "vegas3" = "2023-24 to 2025-26 combined (seasons with Vegas)")
   raw_html(
@@ -2218,18 +2227,18 @@ if (file.exists(past_file)) {
     "</select></label></div></div>",
     "<details class=\"sk-more\"><summary>What this shows</summary><p>Each source's projected skins for every player, compared with the ",
     "player's final skins. Error is in skins, averaged over the players as RMSE (lower is better). Pick a past season, or one of the two combined views.</p></details>",
-    "<div class=\"sk-cttl\" style=\"margin-top:10px\">At 31.1% of the season <span id=\"sk-past-when\" style=\"font-weight:400;color:var(--sk-muted)\"></span></div>",
+    sprintf("<div class=\"sk-cttl\" style=\"margin-top:10px\" id=\"sk-past-at\" data-now=\"%.1f\">At %.1f%% of the season <span id=\"sk-past-when\" style=\"font-weight:400;color:var(--sk-muted)\"></span></div>", past_now, past_now),
     "<div class=\"sk-tablewrap\" style=\"margin-top:4px\"><table class=\"sk-table\" id=\"sk-past-tbl\" data-quarto-disable-processing=\"true\"><thead><tr>",
     "<th>Source</th><th>Rank</th><th>Error</th><th>Avg miss</th><th>Bias</th><th>Order match</th><th>Places right</th><th>Picked winner</th><th>Seasons</th>",
     "</tr></thead><tbody></tbody></table></div>",
-    "<details class=\"sk-more\"><summary>About this table</summary><p>Ranked by error averaged over the 7 days before. Bias is projected minus final ",
+    "<details class=\"sk-more\"><summary>About this table</summary><p>Taken at the point of each past season nearest this season's progress today, so it moves as the season goes on. Ranked by error averaged over the 7 days before. Bias is projected minus final ",
     "(positive = projected too many skins). Order match is how closely the source's player order matched the final order (1 = exactly). ",
     "Places right counts players put in their exact final place. Picked winner says whether the source had the eventual winner first. ",
     "Combined views average these over the seasons (Picked winner becomes the share of seasons).</p></details>",
     "<div class=\"sk-cttl\" style=\"margin-top:12px\">Error as the season progressed</div>",
     "<div class=\"sk-cleg\" id=\"sk-past-leg-a\"></div><div class=\"sk-plot\" id=\"sk-past-a\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
     "<details class=\"sk-more\"><summary>About this chart</summary><p>Error in skins (7-day average) by share of the season played. ",
-    "The dashed line marks 31.1%. The axis stops at 40 skins: early in a season Current pace and BB-Ref miss by more (up to about 70), and the tooltip shows those values. Hover a name in the legend to show only that line in colour.</p></details>",
+    "The dashed line marks the point in the table above. The axis stops at 40 skins: early in a season Current pace and BB-Ref miss by more (up to about 70), and the tooltip shows those values. Hover a name in the legend to show only that line in colour.</p></details>",
     "<div class=\"sk-cttl\" style=\"margin-top:12px\">Ranking as the season progressed</div>",
     "<div class=\"sk-cleg\" id=\"sk-past-leg-b\"></div><div class=\"sk-plot\" id=\"sk-past-b\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
     "<details class=\"sk-more\"><summary>About this chart</summary><p>1 = most accurate (lowest 7-day error). Sampled weekly in a single season ",
@@ -2246,7 +2255,7 @@ if (file.exists(past_file)) {
     "Weighted avg (2025-26 only) is that season's own weighted average. Current pace is each player's skins rate so far times 82 games per team. ",
     "numberFire, FiveThirtyEight and Pythagorean show only in the seasons they were tracked. Season share is team games played out of all teams x 82. ",
     "Made by <code>analysis/past_accuracy/accuracy_by_stage.py</code>.</p></details>",
-    "</div><script type=\"application/json\" id=\"sk-past-data\">", paste(readLines(past_file, warn = FALSE), collapse = ""), "</script>")
+    "</div><script type=\"application/json\" id=\"sk-past-data\">", past_json, "</script>")
 }
 ```
 
@@ -2761,7 +2770,7 @@ raw_html(
     });
   })();
 
-  // --- Past seasons accuracy (analysis/past_accuracy): 31.1% table, error and rank by season share; season picker ---
+  // --- Past seasons accuracy (analysis/past_accuracy): table at today's share of the season, error and rank by season share; season picker ---
   var pa = document.getElementById("sk-past-data");
   if (pa) (function () {
     var D = JSON.parse(pa.textContent);
@@ -2769,6 +2778,7 @@ raw_html(
       "CBS": "#22A794", "BB-Ref": "#CC6FA8", "Current pace": "#8A939D", "numberFire": "#B8C94A", "FiveThirtyEight": "#E0B04A", "Pythagorean": "#5BC8D6" };
     var ORDER = Object.keys(COL);
     var sel = document.getElementById("sk-past-sel"), tb = document.querySelector("#sk-past-tbl tbody"), when = document.getElementById("sk-past-when");
+    var at = document.getElementById("sk-past-at");
     var pa1 = document.getElementById("sk-past-a"), pb = document.getElementById("sk-past-b");
     var la = document.getElementById("sk-past-leg-a"), lb = document.getElementById("sk-past-leg-b");
     var cur = D[sel.value] ? sel.value : "2025-26";
@@ -2786,7 +2796,8 @@ raw_html(
       if (fold && !fold.open) return;
       var v = D[cur], comb = cur.indexOf("20") !== 0;
       var ms = ORDER.filter(function (m) { return v.err[m]; });
-      when.textContent = v.date ? "(" + v.date + ")" : "(combined)";
+      at.firstChild.nodeValue = "At " + (+v.pct).toFixed(1) + "% of the season ";
+      when.textContent = (v.date ? "(" + v.date + ")" : "(combined)") + ", nearest to this season's " + at.getAttribute("data-now") + "%";
       tb.innerHTML = A(v.table).map(function (r) {
         return "<tr><td><i class=\"sk-dot\" style=\"--c:" + COL[r[0]] + "\"></i>" + esc(r[0]) + "</td><td>" + r[1] + "</td><td>" + f1(r[2]) + "</td><td>" + f1(r[3]) +
           "</td><td>" + (r[4] > 0 ? "+" : "") + f1(r[4]) + "</td><td>" + r[5].toFixed(2) + "</td><td>" + (comb ? r[6].toFixed(1) : r[6]) +
@@ -2796,11 +2807,11 @@ raw_html(
       la.innerHTML = legHtml; lb.innerHTML = legHtml;
       var sa = ms.map(function (m) { return { n: m, c: COL[m], w: m === "Vegas" ? 2.6 : 1.8, dash: m === "Current pace" ? "5 4" : null, pts: A(v.err[m]) }; });
       // y axis 0-40 skins: early-season Current pace and BB-Ref run far higher and are clipped (shown in the tooltip)
-      line(pa1, sa, { fmt: function (x) { return x.toFixed(1); }, tick: function (t) { return t.toFixed(0); }, yt: [0, 10, 20, 30, 40], clip: true, hover: true, xt: xt, tipTitle: tipTitle, vx: 31.1 });
+      line(pa1, sa, { fmt: function (x) { return x.toFixed(1); }, tick: function (t) { return t.toFixed(0); }, yt: [0, 10, 20, 30, 40], clip: true, hover: true, xt: xt, tipTitle: tipTitle, vx: +v.pct });
       var rk = ms.filter(function (m) { return v.rank[m]; }), yt = [];
       for (var k = 1; k <= rk.length; k++) yt.push(k);
       var sb = rk.map(function (m) { return { n: m, c: COL[m], w: 2, dots: true, dash: m === "Current pace" ? "5 4" : null, pts: A(v.rank[m]) }; });
-      line(pb, sb, { fmt: function (x) { return "#" + x; }, tick: function (t) { return t; }, yt: yt, rev: true, hover: true, xt: xt, tipTitle: tipTitle, vx: 31.1 });
+      line(pb, sb, { fmt: function (x) { return "#" + x; }, tick: function (t) { return t; }, yt: yt, rev: true, hover: true, xt: xt, tipTitle: tipTitle, vx: +v.pct });
     }
     jobs.push(draw);
     sel.addEventListener("change", function () { cur = sel.value; draw(); });

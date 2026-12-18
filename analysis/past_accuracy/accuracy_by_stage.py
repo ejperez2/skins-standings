@@ -56,7 +56,7 @@ S = pd.DataFrame(rows).sort_values(['season', 'model', 'date'])
 S['rmse7'] = S.groupby(['season', 'model']).rmse.transform(lambda x: x.rolling(7, min_periods=1).mean())
 S['rank'] = S.groupby(['season', 'date']).rmse7.rank(method='min')
 S['n_seasons'] = 1
-# the day nearest 31.1% of each season, and weekly samples anchored on it among days with every source of that season
+# the day nearest 31.1% of each season (printed below), and weekly samples anchored on it among days with every source of that season
 S['at311'] = False
 S['sample'] = False
 for season, g in S.groupby('season'):
@@ -96,16 +96,18 @@ meta = [{'label': 'accuracy_by_stage.py', 'value': open(__file__).read(), 'type'
         {'label': 'Inputs', 'value': 'archive/history/player_snapshots_2022-25.csv, archive/2025-26/standings_history.csv, archive/history/rosters_and_finals_2022-26.csv'},
         {'label': 'Combined sources', 'value': ', '.join(COMB)}]
 json.dump({'rows': A.to_dict('records'), 'meta': meta}, open(out, 'w'))
-# compact copy for the live page: per view, the 31.1% table, each source's error and rank by season share
+# compact copy for the live page: per view, the ranking table on every day of the season (every 1% bin in a combined
+# view; index.qmd shows the one nearest this season's progress on render), each source's error and rank by season share
 VIEWS = ['2025-26', '2024-25', '2023-24', '2022-23', 'all', 'vegas3']
 site = {}
 for v in VIEWS:
     x = A[A.season == v]
-    t = x[x.at311].sort_values(['rank', 'rmse7'])
+    tables = [[float(pc), t.date.iloc[0],
+               [[r.model, int(r['rank']), r.rmse7, r.mae, r.bias, r.rank_corr, r.exact_places, r.picked_winner, int(r.n_seasons)]
+                for _, r in t.sort_values(['rank', 'rmse7']).iterrows()]]
+              for pc, t in x.groupby('pct', sort=True)]
     site[v] = {
-        'date': t.date.iloc[0], 'pct': t.pct.iloc[0],
-        'table': [[r.model, int(r['rank']), r.rmse7, r.mae, r.bias, r.rank_corr, r.exact_places, r.picked_winner, int(r.n_seasons)]
-                  for _, r in t.iterrows()],
+        'tables': tables,
         'err': {m: [[round(a, 1), b] for a, b in zip(g.pct, g.rmse7)] for m, g in x.sort_values('pct').groupby('model')},
         'rank': {m: [[round(a, 1), int(b)] for a, b in zip(g.pct, g['rank'])] for m, g in x[x['sample']].sort_values('pct').groupby('model')},
     }
