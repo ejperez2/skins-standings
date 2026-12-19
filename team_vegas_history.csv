@@ -244,7 +244,7 @@
 "Charlotte Hornets",29.1666666666667,2026-12-15,TRUE
 "Charlotte Hornets",29.1666666666667,2026-12-16,FALSE
 "Charlotte Hornets",29.5,2026-12-17,TRUE
-"Charlotte Hornets",29.5,2026-12-18,TRUE
+"Charlotte Hornets",29.5,2026-12-18,FALSE
 "Chicago Bulls",29.5,2026-10-19,TRUE
 "Chicago Bulls",29.25,2026-10-20,TRUE
 "Chicago Bulls",29.25,2026-10-21,TRUE
@@ -610,7 +610,7 @@
 "Golden State Warriors",43.6666666666667,2026-12-15,TRUE
 "Golden State Warriors",43.6666666666667,2026-12-16,FALSE
 "Golden State Warriors",43.75,2026-12-17,TRUE
-"Golden State Warriors",43.75,2026-12-18,TRUE
+"Golden State Warriors",43.75,2026-12-18,FALSE
 "Houston Rockets",47.499999,2026-10-19,TRUE
 "Houston Rockets",48.3333333333333,2026-10-20,TRUE
 "Houston Rockets",48.3333333333333,2026-10-21,TRUE
@@ -1220,7 +1220,7 @@
 "New York Knicks",50.3333333333333,2026-12-15,TRUE
 "New York Knicks",50.3333333333333,2026-12-16,FALSE
 "New York Knicks",50.5,2026-12-17,TRUE
-"New York Knicks",50.5,2026-12-18,TRUE
+"New York Knicks",50.5,2026-12-18,FALSE
 "Oklahoma City Thunder",61.5,2026-10-18,TRUE
 "Oklahoma City Thunder",61.5,2026-10-19,TRUE
 "Oklahoma City Thunder",62,2026-10-20,TRUE
@@ -1282,7 +1282,7 @@
 "Oklahoma City Thunder",48.5,2026-12-15,TRUE
 "Oklahoma City Thunder",48.5,2026-12-16,FALSE
 "Oklahoma City Thunder",48.875,2026-12-17,TRUE
-"Oklahoma City Thunder",48.75,2026-12-18,TRUE
+"Oklahoma City Thunder",48.875,2026-12-18,FALSE
 "Orlando Magic",43.999999,2026-10-19,TRUE
 "Orlando Magic",44,2026-10-20,TRUE
 "Orlando Magic",44,2026-10-21,TRUE
@@ -1709,7 +1709,7 @@
 "Toronto Raptors",42,2026-12-15,TRUE
 "Toronto Raptors",42,2026-12-16,FALSE
 "Toronto Raptors",40,2026-12-17,TRUE
-"Toronto Raptors",40,2026-12-18,TRUE
+"Toronto Raptors",40,2026-12-18,FALSE
 "Utah Jazz",37,2026-10-18,TRUE
 "Utah Jazz",36.6666663333333,2026-10-19,TRUE
 "Utah Jazz",37.3333333333333,2026-10-20,TRUE
@@ -1832,4 +1832,4 @@
 "Washington Wizards",28,2026-12-15,TRUE
 "Washington Wizards",28,2026-12-16,FALSE
 "Washington Wizards",28,2026-12-17,TRUE
-"Washington Wizards",28,2026-12-18,TRUE
+"Washington Wizards",28,2026-12-18,FALSE
