@@ -57,8 +57,10 @@ S['rmse7'] = S.groupby(['season', 'model']).rmse.transform(lambda x: x.rolling(7
 S['rank'] = S.groupby(['season', 'date']).rmse7.rank(method='min')
 S['n_seasons'] = 1
 # the day nearest 31.1% of each season (printed below), and weekly samples anchored on it among days with every source of that season
+# ('full' marks those days; the live page samples them weekly from the day nearest this season's progress instead)
 S['at311'] = False
 S['sample'] = False
+S['full'] = False
 for season, g in S.groupby('season'):
     days = g.groupby('date').agg(pct=('pct', 'first'), k=('model', 'size'))
     at = (days.pct - 31.1).abs().idxmin()
@@ -69,6 +71,7 @@ for season, g in S.groupby('season'):
     i0 = min(range(len(full)), key=lambda i: abs(days.pct[full[i]] - 31.1))
     keep = [dd for i, dd in enumerate(full) if (i - i0) % 7 == 0] + [full[-1]]
     S.loc[(S.season == season) & S.date.isin(keep), 'sample'] = True
+    S.loc[(S.season == season) & S.date.isin(full), 'full'] = True
 # combined
 COMB = [m for m in MODELS if S[S.model == m].season.nunique() >= 3 and m != 'numberFire']
 S['bin'] = S.pct.round().astype(int)
@@ -82,6 +85,7 @@ def combine(src, label):
     C['at311'] = C.bin == 31
     fullbins = sorted(x for x, k in C.groupby('bin').size().items() if k == len(COMB))
     C['sample'] = C.bin.isin([x for x in fullbins if (x - 31) % 4 == 0] + [fullbins[-1]])
+    C['full'] = C.bin.isin(fullbins)
     return C.drop(columns='bin')
 # 'all': every season; 'vegas3': only the three seasons with Vegas (2023-24 to 2025-26), so Vegas is compared like for like
 A = pd.concat([S.drop(columns='bin'), combine(S, 'all'), combine(S[S.season != '2022-23'], 'vegas3')])
@@ -97,7 +101,8 @@ meta = [{'label': 'accuracy_by_stage.py', 'value': open(__file__).read(), 'type'
         {'label': 'Combined sources', 'value': ', '.join(COMB)}]
 json.dump({'rows': A.to_dict('records'), 'meta': meta}, open(out, 'w'))
 # compact copy for the live page: per view, the ranking table on every day of the season (every 1% bin in a combined
-# view; index.qmd shows the one nearest this season's progress on render), each source's error and rank by season share
+# view; index.qmd shows the one nearest this season's progress on render), each source's error by season share, and its
+# rank on every day with all sources (index.qmd samples these weekly, or every 4% combined, anchored on that same point)
 VIEWS = ['2025-26', '2024-25', '2023-24', '2022-23', 'all', 'vegas3']
 site = {}
 for v in VIEWS:
@@ -109,7 +114,7 @@ for v in VIEWS:
     site[v] = {
         'tables': tables,
         'err': {m: [[round(a, 1), b] for a, b in zip(g.pct, g.rmse7)] for m, g in x.sort_values('pct').groupby('model')},
-        'rank': {m: [[round(a, 1), int(b)] for a, b in zip(g.pct, g['rank'])] for m, g in x[x['sample']].sort_values('pct').groupby('model')},
+        'rank': {m: [[round(a, 1), int(b)] for a, b in zip(g.pct, g['rank'])] for m, g in x[x['full']].sort_values('pct').groupby('model')},
     }
 json.dump(site, open(os.path.join(HERE, 'site_data.json'), 'w'), separators=(',', ':'))
 print(len(A), COMB)

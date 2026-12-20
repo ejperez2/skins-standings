@@ -2214,6 +2214,15 @@ if (file.exists(past_file)) {
     tb <- v$tables
     i <- which.min(abs(vapply(tb, function(t) as.numeric(t[[1]]), numeric(1)) - past_now))
     v$pct <- tb[[i]][[1]]; v$date <- tb[[i]][[2]]; v$table <- tb[[i]][[3]]; v$tables <- NULL
+    # ranking chart: every day with all sources is stored; keep one a week (every 4% combined) counted from that point
+    at_x <- function(r) vapply(r, function(q) as.numeric(q[[1]]), numeric(1))
+    xs <- sort(unique(unlist(lapply(v$rank, at_x))))
+    if (length(xs)) {
+      i0 <- which.min(abs(xs - as.numeric(v$pct)))
+      on <- if (is.null(v$date)) round(xs - xs[i0]) %% 4 == 0 else (seq_along(xs) - i0) %% 7 == 0
+      keep <- unique(c(xs[on], xs[length(xs)]))
+      v$rank <- lapply(v$rank, function(r) r[at_x(r) %in% keep])
+    }
     v
   })
   past_json <- jsonlite::toJSON(past_site, auto_unbox = TRUE, null = "null", digits = NA)
@@ -2242,7 +2251,7 @@ if (file.exists(past_file)) {
     "<div class=\"sk-cttl\" style=\"margin-top:12px\">Ranking as the season progressed</div>",
     "<div class=\"sk-cleg\" id=\"sk-past-leg-b\"></div><div class=\"sk-plot\" id=\"sk-past-b\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
     "<details class=\"sk-more\"><summary>About this chart</summary><p>1 = most accurate (lowest 7-day error). Sampled weekly in a single season ",
-    "and every 4% of the season in a combined view, from the point when every source in the view was tracked.</p></details>",
+    "and every 4% of the season in a combined view, counted from the dashed line, from the point when every source in the view was tracked.</p></details>",
     "<details class=\"sk-more\"><summary>How this is worked out, and caveats</summary>",
     "<p><b>Vegas before 2025-26 is not comprehensive.</b> Its lines were not collected every day: none in 2022-23; in 2023-24 only from Nov 29, ",
     "and the player totals moved on just 30 of 162 snapshot days; in 2024-25 on 71 of 161 (2025-26: 141 of 180). ",
