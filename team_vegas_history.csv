@@ -62,7 +62,7 @@
 "Atlanta Hawks",45,2026-12-17,FALSE
 "Atlanta Hawks",45.625,2026-12-18,TRUE
 "Atlanta Hawks",45.625,2026-12-19,FALSE
-"Atlanta Hawks",45.75,2026-12-20,TRUE
+"Atlanta Hawks",46,2026-12-20,TRUE
 "Boston Celtics",50.000002,2026-10-19,TRUE
 "Boston Celtics",52,2026-10-20,TRUE
 "Boston Celtics",51.875,2026-10-21,TRUE
@@ -189,7 +189,7 @@
 "Brooklyn Nets",26.125,2026-12-17,TRUE
 "Brooklyn Nets",26,2026-12-18,TRUE
 "Brooklyn Nets",26,2026-12-19,TRUE
-"Brooklyn Nets",26,2026-12-20,TRUE
+"Brooklyn Nets",26,2026-12-20,FALSE
 "Charlotte Hornets",38,2026-10-19,TRUE
 "Charlotte Hornets",37.875,2026-10-20,TRUE
 "Charlotte Hornets",37.875,2026-10-21,TRUE
@@ -693,7 +693,7 @@
 "Houston Rockets",57,2026-12-17,TRUE
 "Houston Rockets",58,2026-12-18,TRUE
 "Houston Rockets",58,2026-12-19,TRUE
-"Houston Rockets",58,2026-12-20,TRUE
+"Houston Rockets",58,2026-12-20,FALSE
 "Indiana Pacers",45.000001,2026-10-19,TRUE
 "Indiana Pacers",44.5,2026-10-20,TRUE
 "Indiana Pacers",44.5,2026-10-21,TRUE
@@ -945,7 +945,7 @@
 "Memphis Grizzlies",44.625,2026-12-17,TRUE
 "Memphis Grizzlies",44.5,2026-12-18,TRUE
 "Memphis Grizzlies",44.3333333333333,2026-12-19,TRUE
-"Memphis Grizzlies",44.5,2026-12-20,TRUE
+"Memphis Grizzlies",44.3333333333333,2026-12-20,FALSE
 "Miami Heat",46.000001,2026-10-19,TRUE
 "Miami Heat",46.5,2026-10-20,TRUE
 "Miami Heat",46.5,2026-10-21,TRUE
@@ -1513,7 +1513,7 @@
 "Phoenix Suns",37,2026-12-17,TRUE
 "Phoenix Suns",37,2026-12-18,TRUE
 "Phoenix Suns",37.1666666666667,2026-12-19,TRUE
-"Phoenix Suns",37,2026-12-20,TRUE
+"Phoenix Suns",37.1666666666667,2026-12-20,FALSE
 "Portland Trail Blazers",41.499998,2026-10-19,TRUE
 "Portland Trail Blazers",41,2026-10-20,TRUE
 "Portland Trail Blazers",41,2026-10-21,TRUE
@@ -1765,7 +1765,7 @@
 "Toronto Raptors",40,2026-12-17,TRUE
 "Toronto Raptors",40,2026-12-18,TRUE
 "Toronto Raptors",40,2026-12-19,TRUE
-"Toronto Raptors",40.125,2026-12-20,TRUE
+"Toronto Raptors",40,2026-12-20,FALSE
 "Utah Jazz",37,2026-10-18,TRUE
 "Utah Jazz",36.6666663333333,2026-10-19,TRUE
 "Utah Jazz",37.3333333333333,2026-10-20,TRUE
@@ -1892,4 +1892,4 @@
 "Washington Wizards",28,2026-12-17,TRUE
 "Washington Wizards",29,2026-12-18,TRUE
 "Washington Wizards",29,2026-12-19,TRUE
-"Washington Wizards",28.875,2026-12-20,TRUE
+"Washington Wizards",29,2026-12-20,FALSE
