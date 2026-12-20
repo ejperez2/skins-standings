@@ -62,7 +62,7 @@
 "Atlanta Hawks",45,2026-12-17,FALSE
 "Atlanta Hawks",45.625,2026-12-18,TRUE
 "Atlanta Hawks",45.625,2026-12-19,FALSE
-"Atlanta Hawks",45,2026-12-20,TRUE
+"Atlanta Hawks",45.75,2026-12-20,TRUE
 "Boston Celtics",50.000002,2026-10-19,TRUE
 "Boston Celtics",52,2026-10-20,TRUE
 "Boston Celtics",51.875,2026-10-21,TRUE
@@ -315,7 +315,7 @@
 "Chicago Bulls",29.75,2026-12-17,TRUE
 "Chicago Bulls",30,2026-12-18,TRUE
 "Chicago Bulls",30,2026-12-19,FALSE
-"Chicago Bulls",30,2026-12-20,TRUE
+"Chicago Bulls",31,2026-12-20,TRUE
 "Cleveland Cavaliers",46.999999,2026-10-19,TRUE
 "Cleveland Cavaliers",48,2026-10-20,TRUE
 "Cleveland Cavaliers",48.125,2026-10-21,TRUE
@@ -441,7 +441,7 @@
 "Dallas Mavericks",41.1666666666667,2026-12-17,FALSE
 "Dallas Mavericks",41.6666666666667,2026-12-18,TRUE
 "Dallas Mavericks",41.6666666666667,2026-12-19,FALSE
-"Dallas Mavericks",41.6666666666667,2026-12-20,FALSE
+"Dallas Mavericks",42,2026-12-20,TRUE
 "Denver Nuggets",49,2026-10-19,TRUE
 "Denver Nuggets",48.3333333333333,2026-10-20,TRUE
 "Denver Nuggets",48.375,2026-10-21,TRUE
@@ -504,7 +504,7 @@
 "Denver Nuggets",47.75,2026-12-17,FALSE
 "Denver Nuggets",48.5,2026-12-18,TRUE
 "Denver Nuggets",49,2026-12-19,TRUE
-"Denver Nuggets",49,2026-12-20,TRUE
+"Denver Nuggets",48.25,2026-12-20,TRUE
 "Detroit Pistons",49,2026-10-19,TRUE
 "Detroit Pistons",49,2026-10-20,TRUE
 "Detroit Pistons",49.125,2026-10-21,TRUE
@@ -630,7 +630,7 @@
 "Golden State Warriors",43.75,2026-12-17,TRUE
 "Golden State Warriors",43,2026-12-18,TRUE
 "Golden State Warriors",43.1666666666667,2026-12-19,TRUE
-"Golden State Warriors",43.25,2026-12-20,TRUE
+"Golden State Warriors",43.125,2026-12-20,TRUE
 "Houston Rockets",47.499999,2026-10-19,TRUE
 "Houston Rockets",48.3333333333333,2026-10-20,TRUE
 "Houston Rockets",48.3333333333333,2026-10-21,TRUE
@@ -882,7 +882,7 @@
 "Los Angeles Lakers",53.125,2026-12-17,TRUE
 "Los Angeles Lakers",54,2026-12-18,TRUE
 "Los Angeles Lakers",54,2026-12-19,TRUE
-"Los Angeles Lakers",54,2026-12-20,TRUE
+"Los Angeles Lakers",54.75,2026-12-20,TRUE
 "Memphis Grizzlies",29,2026-10-19,TRUE
 "Memphis Grizzlies",29.8333333333333,2026-10-20,TRUE
 "Memphis Grizzlies",29.8333333333333,2026-10-21,TRUE
@@ -1134,7 +1134,7 @@
 "Minnesota Timberwolves",54,2026-12-17,TRUE
 "Minnesota Timberwolves",54,2026-12-18,TRUE
 "Minnesota Timberwolves",53.6666666666667,2026-12-19,TRUE
-"Minnesota Timberwolves",53.75,2026-12-20,TRUE
+"Minnesota Timberwolves",53.875,2026-12-20,TRUE
 "New Orleans Pelicans",28.5,2026-10-19,TRUE
 "New Orleans Pelicans",28.8333333333333,2026-10-20,TRUE
 "New Orleans Pelicans",28.8333333333333,2026-10-21,TRUE
@@ -1324,7 +1324,7 @@
 "Oklahoma City Thunder",48.875,2026-12-17,TRUE
 "Oklahoma City Thunder",46,2026-12-18,TRUE
 "Oklahoma City Thunder",46,2026-12-19,TRUE
-"Oklahoma City Thunder",46,2026-12-20,TRUE
+"Oklahoma City Thunder",44.6666666666667,2026-12-20,TRUE
 "Orlando Magic",43.999999,2026-10-19,TRUE
 "Orlando Magic",44,2026-10-20,TRUE
 "Orlando Magic",44,2026-10-21,TRUE
@@ -1387,7 +1387,7 @@
 "Orlando Magic",43,2026-12-17,TRUE
 "Orlando Magic",44,2026-12-18,TRUE
 "Orlando Magic",44,2026-12-19,FALSE
-"Orlando Magic",44,2026-12-20,TRUE
+"Orlando Magic",43.5,2026-12-20,TRUE
 "Philadelphia 76ers",50.500002,2026-10-19,TRUE
 "Philadelphia 76ers",50.1666666666667,2026-10-20,TRUE
 "Philadelphia 76ers",51.125,2026-10-21,TRUE
@@ -1513,7 +1513,7 @@
 "Phoenix Suns",37,2026-12-17,TRUE
 "Phoenix Suns",37,2026-12-18,TRUE
 "Phoenix Suns",37.1666666666667,2026-12-19,TRUE
-"Phoenix Suns",37.125,2026-12-20,TRUE
+"Phoenix Suns",37,2026-12-20,TRUE
 "Portland Trail Blazers",41.499998,2026-10-19,TRUE
 "Portland Trail Blazers",41,2026-10-20,TRUE
 "Portland Trail Blazers",41,2026-10-21,TRUE
@@ -1576,7 +1576,7 @@
 "Portland Trail Blazers",47,2026-12-17,FALSE
 "Portland Trail Blazers",48.125,2026-12-18,TRUE
 "Portland Trail Blazers",48.125,2026-12-19,FALSE
-"Portland Trail Blazers",48.5,2026-12-20,TRUE
+"Portland Trail Blazers",48.25,2026-12-20,TRUE
 "Sacramento Kings",21.000001,2026-10-19,TRUE
 "Sacramento Kings",20.8333333333333,2026-10-20,TRUE
 "Sacramento Kings",20.875,2026-10-21,TRUE
