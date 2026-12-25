@@ -119,6 +119,9 @@ teams in common (`TIER_MIN_TEAMS`). Weights live in `WEIGHTS` near the top of `i
 after opening night) are graded "since opening" from their first saved snapshot that covers 25+ teams and marked with `*`.
 Crafted NBA (added Oct 27, 2026) has its preseason run (Oct 20) backfilled into the opening-night snapshot, so it
 is graded from opening night like the core sources.
+bayesRatings (added Dec 25, 2026) is in `LATE_ADDED`: it is graded from its first snapshot and joins the last-30-days
+column and trend chart, but is left out of the since-all-tracked column, Gap to best and Suggested weights, because
+those start on the first day every source has data and would lose two months of grading.
 
 #### Past seasons (inside Projection accuracy)
 A season picker (default 2025-26; also 2024-25, 2023-24, 2022-23, all four combined, and 2023-24 to 2025-26
@@ -496,6 +499,16 @@ The W/L pick for each team is **hardcoded** in the `draft_data` tibble and store
   `index.qmd` uses that file when its own fetch fails and the run is at most 2 days old. Crafted OK'd a once-daily
   scrape of its public projections for this page (email, Oct 27, 2026). Stop the scheduled task to turn this off.
 
+### 11. bayesRatings (trial, added Dec 25, 2026)
+- **Page**: `https://bayesratings.com/nba/futures/` (10,000 simulated seasons from its own team ratings, updated ~4:40 AM Central)
+- **Method**: HTML table `table.futures`; the "Proj. W" cell's `data-v` attribute has the unrounded number.
+- **Cup final**: the site counts the NBA Cup final as a win for Boston, so its projected wins total 1,231. The scraper
+  takes that win off (`CUP_FINAL_WINNER`, update each season) as long as the total is above 1,230.5.
+- **Access**: `robots.txt` allows general clients but disallows AI crawlers (ClaudeBot, GPTBot and others), so the page's
+  own render fetches it; don't have an AI agent scrape the site or its `/archive/` of daily snapshots without its OK.
+- **Columns**: `bayes` in both history CSVs, created by the first run that has it. Not in the weighted average.
+- **Closest model**: `python3 analysis/bayes_similarity/compare.py` ranks the other sources by how closely they match it.
+
 ---
 
 ## 📐 Key Calculations
@@ -565,9 +578,9 @@ The Projection Accuracy section re-checks this on 2026-27 data as the season goe
 ### 6. Projection Average
 ```r
 projection_average = mean(vegas_consensus, team_rankings, espn_bpi, cbs_sports,
-                         basketball_reference, opta, darko, dnt, crafted)   # those with a value
+                         basketball_reference, opta, darko, dnt, crafted, bayes)   # those with a value
 ```
-- Shown as "Source avg": simple mean of every listed source (9 in 2026-27; Vegas, TR, ESPN and CBS only
+- Shown as "Source avg": simple mean of every listed source (10 since Dec 25, 2026, 9 before; Vegas, TR, ESPN and CBS only
   until Oct 27, 2026, when it was widened and `standings_history.csv` was recomputed to match)
 - Treats each source equally
 - Provides alternative to weighted approach
