@@ -68,7 +68,7 @@
 "Atlanta Hawks",46,2026-12-23,FALSE
 "Atlanta Hawks",46,2026-12-24,TRUE
 "Atlanta Hawks",46,2026-12-25,TRUE
-"Atlanta Hawks",46,2026-12-26,TRUE
+"Atlanta Hawks",46,2026-12-26,FALSE
 "Boston Celtics",50.000002,2026-10-19,TRUE
 "Boston Celtics",52,2026-10-20,TRUE
 "Boston Celtics",51.875,2026-10-21,TRUE
@@ -207,7 +207,7 @@
 "Brooklyn Nets",26.5,2026-12-23,FALSE
 "Brooklyn Nets",27,2026-12-24,TRUE
 "Brooklyn Nets",27,2026-12-25,TRUE
-"Brooklyn Nets",27,2026-12-26,TRUE
+"Brooklyn Nets",27,2026-12-26,FALSE
 "Charlotte Hornets",38,2026-10-19,TRUE
 "Charlotte Hornets",37.875,2026-10-20,TRUE
 "Charlotte Hornets",37.875,2026-10-21,TRUE
@@ -276,7 +276,7 @@
 "Charlotte Hornets",30.5,2026-12-23,FALSE
 "Charlotte Hornets",31.75,2026-12-24,TRUE
 "Charlotte Hornets",31.8333333333333,2026-12-25,TRUE
-"Charlotte Hornets",31.875,2026-12-26,TRUE
+"Charlotte Hornets",31.8333333333333,2026-12-26,FALSE
 "Chicago Bulls",29.5,2026-10-19,TRUE
 "Chicago Bulls",29.25,2026-10-20,TRUE
 "Chicago Bulls",29.25,2026-10-21,TRUE
@@ -828,7 +828,7 @@
 "Indiana Pacers",37.8333333333333,2026-12-23,TRUE
 "Indiana Pacers",38,2026-12-24,TRUE
 "Indiana Pacers",38,2026-12-25,TRUE
-"Indiana Pacers",38,2026-12-26,TRUE
+"Indiana Pacers",38,2026-12-26,FALSE
 "Los Angeles Clippers",30.5,2026-10-19,TRUE
 "Los Angeles Clippers",28,2026-10-20,TRUE
 "Los Angeles Clippers",28,2026-10-21,TRUE
@@ -1311,7 +1311,7 @@
 "New Orleans Pelicans",24,2026-12-23,FALSE
 "New Orleans Pelicans",23,2026-12-24,TRUE
 "New Orleans Pelicans",23.3333333333333,2026-12-25,TRUE
-"New Orleans Pelicans",23.25,2026-12-26,TRUE
+"New Orleans Pelicans",23.3333333333333,2026-12-26,FALSE
 "New York Knicks",51.999998,2026-10-19,TRUE
 "New York Knicks",52,2026-10-20,TRUE
 "New York Knicks",51.25,2026-10-21,TRUE
@@ -2003,7 +2003,7 @@
 "Utah Jazz",28,2026-12-23,FALSE
 "Utah Jazz",29,2026-12-24,TRUE
 "Utah Jazz",29,2026-12-25,TRUE
-"Utah Jazz",29,2026-12-26,TRUE
+"Utah Jazz",29,2026-12-26,FALSE
 "Washington Wizards",35.000001,2026-10-19,TRUE
 "Washington Wizards",34.1666666666667,2026-10-20,TRUE
 "Washington Wizards",34.1666666666667,2026-10-21,TRUE
