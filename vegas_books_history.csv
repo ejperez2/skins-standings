@@ -871,6 +871,7 @@
 2026-12-26,"Boston Celtics","mgm",57.5,-110,-110
 2026-12-26,"Boston Celtics","thescore",57.5,-115,-115
 2026-12-26,"Brooklyn Nets","betrivers",26.5,-132,100
+2026-12-26,"Brooklyn Nets","caesars",26.5,-120,100
 2026-12-26,"Brooklyn Nets","mgm",26.5,-125,105
 2026-12-26,"Brooklyn Nets","thescore",26.5,-130,100
 2026-12-26,"Charlotte Hornets","betrivers",31.5,-121,-110
@@ -886,7 +887,7 @@
 2026-12-26,"Cleveland Cavaliers","mgm",42.5,-125,105
 2026-12-26,"Cleveland Cavaliers","thescore",42.5,-125,-105
 2026-12-26,"Dallas Mavericks","betrivers",42.5,-121,-110
-2026-12-26,"Dallas Mavericks","caesars",44.5,130,NA
+2026-12-26,"Dallas Mavericks","caesars",42.5,-125,105
 2026-12-26,"Dallas Mavericks","mgm",42.5,-120,100
 2026-12-26,"Dallas Mavericks","thescore",42.5,-125,-105
 2026-12-26,"Denver Nuggets","betrivers",49.5,-139,105
@@ -898,7 +899,7 @@
 2026-12-26,"Detroit Pistons","mgm",50.5,-110,-110
 2026-12-26,"Detroit Pistons","thescore",50.5,100,-130
 2026-12-26,"Golden State Warriors","betrivers",41.5,-110,-121
-2026-12-26,"Golden State Warriors","caesars",41.5,-105,-115
+2026-12-26,"Golden State Warriors","caesars",41.5,105,-125
 2026-12-26,"Golden State Warriors","mgm",41.5,-105,-115
 2026-12-26,"Golden State Warriors","thescore",41.5,-105,-125
 2026-12-26,"Houston Rockets","betrivers",57.5,-121,-110
@@ -906,10 +907,11 @@
 2026-12-26,"Houston Rockets","mgm",57.5,-110,-110
 2026-12-26,"Houston Rockets","thescore",57.5,-115,-115
 2026-12-26,"Indiana Pacers","betrivers",38.5,100,-132
-2026-12-26,"Indiana Pacers","caesars",37.5,-115,-105
+2026-12-26,"Indiana Pacers","caesars",38.5,100,-120
 2026-12-26,"Indiana Pacers","mgm",38.5,100,-120
 2026-12-26,"Indiana Pacers","thescore",38.5,100,-130
 2026-12-26,"Los Angeles Clippers","betrivers",21.5,-121,-110
+2026-12-26,"Los Angeles Clippers","caesars",21.5,-105,-115
 2026-12-26,"Los Angeles Clippers","mgm",20.5,-130,105
 2026-12-26,"Los Angeles Clippers","thescore",21.5,-130,100
 2026-12-26,"Los Angeles Lakers","betrivers",55.5,125,-167
@@ -917,7 +919,7 @@
 2026-12-26,"Los Angeles Lakers","mgm",54.5,-130,110
 2026-12-26,"Los Angeles Lakers","thescore",55.5,125,-160
 2026-12-26,"Memphis Grizzlies","betrivers",44.5,-132,100
-2026-12-26,"Memphis Grizzlies","caesars",44.5,-120,NA
+2026-12-26,"Memphis Grizzlies","caesars",44.5,-140,120
 2026-12-26,"Memphis Grizzlies","mgm",44.5,-125,105
 2026-12-26,"Memphis Grizzlies","thescore",44.5,-130,100
 2026-12-26,"Miami Heat","betrivers",49.5,-115,-115
@@ -925,18 +927,19 @@
 2026-12-26,"Miami Heat","mgm",48.5,-130,105
 2026-12-26,"Miami Heat","thescore",49.5,-120,-110
 2026-12-26,"Milwaukee Bucks","betrivers",19.5,-110,-121
+2026-12-26,"Milwaukee Bucks","caesars",19.5,-105,-115
 2026-12-26,"Milwaukee Bucks","mgm",19.5,-110,-110
 2026-12-26,"Milwaukee Bucks","thescore",19.5,-105,-125
 2026-12-26,"Minnesota Timberwolves","betrivers",53.5,125,-167
-2026-12-26,"Minnesota Timberwolves","caesars",52.5,-140,110
+2026-12-26,"Minnesota Timberwolves","caesars",52.5,-145,115
 2026-12-26,"Minnesota Timberwolves","mgm",52.5,-130,105
 2026-12-26,"Minnesota Timberwolves","thescore",53.5,140,-180
 2026-12-26,"New Orleans Pelicans","betrivers",23.5,100,-132
-2026-12-26,"New Orleans Pelicans","caesars",23.5,-105,-115
+2026-12-26,"New Orleans Pelicans","caesars",23.5,100,-120
 2026-12-26,"New Orleans Pelicans","mgm",24.5,125,-150
 2026-12-26,"New Orleans Pelicans","thescore",23.5,-105,-125
 2026-12-26,"New York Knicks","betrivers",48.5,105,-139
-2026-12-26,"New York Knicks","caesars",48.5,105,-130
+2026-12-26,"New York Knicks","caesars",48.5,120,-140
 2026-12-26,"New York Knicks","mgm",48.5,110,-130
 2026-12-26,"New York Knicks","thescore",48.5,105,-135
 2026-12-26,"Oklahoma City Thunder","betrivers",44.5,-139,105
@@ -952,14 +955,12 @@
 2026-12-26,"Philadelphia 76ers","mgm",49.5,-130,105
 2026-12-26,"Philadelphia 76ers","thescore",49.5,-130,100
 2026-12-26,"Phoenix Suns","betrivers",38.5,-121,-110
-2026-12-26,"Phoenix Suns","caesars",39.5,100,NA
+2026-12-26,"Phoenix Suns","caesars",38.5,-115,-105
 2026-12-26,"Phoenix Suns","mgm",38.5,-110,-110
 2026-12-26,"Phoenix Suns","thescore",38.5,-125,-105
-2026-12-26,"Portland Trail Blazers","betrivers",47.5,-110,-121
-2026-12-26,"Portland Trail Blazers","caesars",47.5,100,-120
-2026-12-26,"Portland Trail Blazers","mgm",47.5,-110,-110
-2026-12-26,"Portland Trail Blazers","thescore",47.5,-105,-125
+2026-12-26,"Portland Trail Blazers","caesars",49.5,185,NA
 2026-12-26,"Sacramento Kings","betrivers",15.5,-110,-121
+2026-12-26,"Sacramento Kings","caesars",15.5,100,-120
 2026-12-26,"Sacramento Kings","mgm",15.5,-110,-110
 2026-12-26,"Sacramento Kings","thescore",15.5,-115,-115
 2026-12-26,"San Antonio Spurs","betrivers",61.5,-148,110
@@ -967,14 +968,11 @@
 2026-12-26,"San Antonio Spurs","mgm",61.5,-130,110
 2026-12-26,"San Antonio Spurs","thescore",61.5,-145,115
 2026-12-26,"Toronto Raptors","betrivers",39.5,-139,105
-2026-12-26,"Toronto Raptors","caesars",39.5,-130,NA
+2026-12-26,"Toronto Raptors","caesars",39.5,-120,100
 2026-12-26,"Toronto Raptors","mgm",40.5,110,-130
 2026-12-26,"Toronto Raptors","thescore",39.5,-130,100
 2026-12-26,"Utah Jazz","betrivers",28.5,-132,100
 2026-12-26,"Utah Jazz","caesars",28.5,-115,-105
 2026-12-26,"Utah Jazz","mgm",28.5,-125,105
 2026-12-26,"Utah Jazz","thescore",28.5,-130,100
-2026-12-26,"Washington Wizards","betrivers",28.5,-132,100
-2026-12-26,"Washington Wizards","caesars",28.5,-120,100
-2026-12-26,"Washington Wizards","mgm",28.5,-125,105
-2026-12-26,"Washington Wizards","thescore",28.5,-125,-105
+2026-12-26,"Washington Wizards","caesars",29.5,115,NA

@@ -897,7 +897,7 @@
 "Los Angeles Clippers",21,2026-12-23,TRUE
 "Los Angeles Clippers",22,2026-12-24,TRUE
 "Los Angeles Clippers",21.6666666666667,2026-12-25,TRUE
-"Los Angeles Clippers",21.6666666666667,2026-12-26,TRUE
+"Los Angeles Clippers",21.5,2026-12-26,TRUE
 "Los Angeles Lakers",45.499999,2026-10-19,TRUE
 "Los Angeles Lakers",45.8333333333333,2026-10-20,TRUE
 "Los Angeles Lakers",45.875,2026-10-21,TRUE
@@ -1173,7 +1173,7 @@
 "Milwaukee Bucks",20,2026-12-23,FALSE
 "Milwaukee Bucks",19,2026-12-24,TRUE
 "Milwaukee Bucks",19.1666666666667,2026-12-25,TRUE
-"Milwaukee Bucks",19.1666666666667,2026-12-26,TRUE
+"Milwaukee Bucks",19.125,2026-12-26,TRUE
 "Minnesota Timberwolves",48.000001,2026-10-19,TRUE
 "Minnesota Timberwolves",48.3333333333333,2026-10-20,TRUE
 "Minnesota Timberwolves",48.3333333333333,2026-10-21,TRUE
@@ -1657,7 +1657,7 @@
 "Phoenix Suns",38.6666666666667,2026-12-23,TRUE
 "Phoenix Suns",39,2026-12-24,TRUE
 "Phoenix Suns",38.8333333333333,2026-12-25,TRUE
-"Phoenix Suns",38.8333333333333,2026-12-26,TRUE
+"Phoenix Suns",38.875,2026-12-26,TRUE
 "Portland Trail Blazers",41.499998,2026-10-19,TRUE
 "Portland Trail Blazers",41,2026-10-20,TRUE
 "Portland Trail Blazers",41,2026-10-21,TRUE
@@ -1726,7 +1726,7 @@
 "Portland Trail Blazers",47.6666666666667,2026-12-23,FALSE
 "Portland Trail Blazers",47,2026-12-24,TRUE
 "Portland Trail Blazers",47.1666666666667,2026-12-25,TRUE
-"Portland Trail Blazers",47.125,2026-12-26,TRUE
+"Portland Trail Blazers",47.1666666666667,2026-12-26,FALSE
 "Sacramento Kings",21.000001,2026-10-19,TRUE
 "Sacramento Kings",20.8333333333333,2026-10-20,TRUE
 "Sacramento Kings",20.875,2026-10-21,TRUE
@@ -1795,7 +1795,7 @@
 "Sacramento Kings",16,2026-12-23,TRUE
 "Sacramento Kings",15.25,2026-12-24,TRUE
 "Sacramento Kings",15.3333333333333,2026-12-25,TRUE
-"Sacramento Kings",15.3333333333333,2026-12-26,TRUE
+"Sacramento Kings",15.25,2026-12-26,TRUE
 "San Antonio Spurs",60.5,2026-10-19,TRUE
 "San Antonio Spurs",60.5,2026-10-20,TRUE
 "San Antonio Spurs",60.25,2026-10-21,TRUE
@@ -2072,4 +2072,4 @@
 "Washington Wizards",28.875,2026-12-23,FALSE
 "Washington Wizards",29,2026-12-24,TRUE
 "Washington Wizards",29,2026-12-25,TRUE
-"Washington Wizards",29,2026-12-26,TRUE
+"Washington Wizards",29,2026-12-26,FALSE
