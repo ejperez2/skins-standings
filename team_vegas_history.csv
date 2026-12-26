@@ -952,7 +952,7 @@
 "Los Angeles Lakers",55,2026-12-22,TRUE
 "Los Angeles Lakers",55,2026-12-23,TRUE
 "Los Angeles Lakers",55,2026-12-24,TRUE
-"Los Angeles Lakers",55,2026-12-25,TRUE
+"Los Angeles Lakers",55,2026-12-25,FALSE
 "Memphis Grizzlies",29,2026-10-19,TRUE
 "Memphis Grizzlies",29.8333333333333,2026-10-20,TRUE
 "Memphis Grizzlies",29.8333333333333,2026-10-21,TRUE
@@ -1224,7 +1224,7 @@
 "Minnesota Timberwolves",53,2026-12-22,TRUE
 "Minnesota Timberwolves",53,2026-12-23,FALSE
 "Minnesota Timberwolves",53,2026-12-24,TRUE
-"Minnesota Timberwolves",53,2026-12-25,TRUE
+"Minnesota Timberwolves",53,2026-12-25,FALSE
 "New Orleans Pelicans",28.5,2026-10-19,TRUE
 "New Orleans Pelicans",28.8333333333333,2026-10-20,TRUE
 "New Orleans Pelicans",28.8333333333333,2026-10-21,TRUE
@@ -1429,7 +1429,7 @@
 "Oklahoma City Thunder",44.5,2026-12-22,FALSE
 "Oklahoma City Thunder",44.5,2026-12-23,FALSE
 "Oklahoma City Thunder",44.75,2026-12-24,TRUE
-"Oklahoma City Thunder",44.6666666666667,2026-12-25,TRUE
+"Oklahoma City Thunder",44.75,2026-12-25,FALSE
 "Orlando Magic",43.999999,2026-10-19,TRUE
 "Orlando Magic",44,2026-10-20,TRUE
 "Orlando Magic",44,2026-10-21,TRUE
@@ -1565,7 +1565,7 @@
 "Philadelphia 76ers",50.1666666666667,2026-12-22,TRUE
 "Philadelphia 76ers",50,2026-12-23,TRUE
 "Philadelphia 76ers",49.6666666666667,2026-12-24,TRUE
-"Philadelphia 76ers",49.5,2026-12-25,TRUE
+"Philadelphia 76ers",49.6666666666667,2026-12-25,FALSE
 "Phoenix Suns",38.5,2026-10-19,TRUE
 "Phoenix Suns",39.3333333333333,2026-10-20,TRUE
 "Phoenix Suns",39.25,2026-10-21,TRUE
