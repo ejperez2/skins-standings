@@ -770,7 +770,7 @@
 "Houston Rockets",57.75,2026-12-24,TRUE
 "Houston Rockets",57.6666666666667,2026-12-25,TRUE
 "Houston Rockets",57.75,2026-12-26,TRUE
-"Houston Rockets",57.75,2026-12-27,TRUE
+"Houston Rockets",57.75,2026-12-27,FALSE
 "Indiana Pacers",45.000001,2026-10-19,TRUE
 "Indiana Pacers",44.5,2026-10-20,TRUE
 "Indiana Pacers",44.5,2026-10-21,TRUE
@@ -1471,7 +1471,7 @@
 "Oklahoma City Thunder",44.75,2026-12-24,TRUE
 "Oklahoma City Thunder",44.75,2026-12-25,FALSE
 "Oklahoma City Thunder",45,2026-12-26,TRUE
-"Oklahoma City Thunder",45.125,2026-12-27,TRUE
+"Oklahoma City Thunder",45,2026-12-27,FALSE
 "Orlando Magic",43.999999,2026-10-19,TRUE
 "Orlando Magic",44,2026-10-20,TRUE
 "Orlando Magic",44,2026-10-21,TRUE
