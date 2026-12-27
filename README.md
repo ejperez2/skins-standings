@@ -86,9 +86,13 @@ dispatched runs always publish.
 >   1-2.5 wins off the main line), which moved Vegas by up to 4 skins for a day. Rebuilt from
 >   `vegas_books_history.csv` (also Dallas on Dec 13); the day's win probabilities and `forecast_log.csv` still
 >   show what was published.
+> - **Dec 13, 2026 (fixed Dec 27):** that morning's `team_projection_history.csv` snapshot was saved before Action
+>   Network was dropped, so 29 teams still had the blended line (off by 1.3 wins on average, up to 3.5). Its Vegas and
+>   weighted columns now use the Rotowire-only lines in `team_vegas_history.csv`.
 >
 > When grading Vegas's accuracy, fitting source weights or comparing this season with past ones, treat Vegas
-> before Dec 13, 2026 as unreliable, and expect the Dec 14 forecasts in `forecast_log.csv` to reflect bad lines.
+> before Dec 13, 2026 as unreliable, and expect the Dec 13 and Dec 14 forecasts in `forecast_log.csv` to reflect bad lines.
+
 Every sportsbook in Rotowire's win-totals feed (any `<book>_line` column; in Dec 2026 BetRivers, Caesars, MGM
 and theScore), each line nudged 0.5 win toward the side its odds favor, then averaged across the books with a
 line for the team. A line counts only if the book prices both the over and the under: on Dec 14, 2026 Caesars
@@ -98,7 +102,7 @@ its previous day's line (no time limit; `scraped = FALSE` in `team_vegas_history
 odds, one-sided ones included, are saved daily to `vegas_books_history.csv`.
 
 Dec 13-14, 2026 Vegas history was rebuilt from `vegas_books_history.csv` under this rule (Dallas on Dec 13; 12 teams
-on Dec 14), along with the Dec 14 `team_projection_history.csv` rows and the Vegas, weighted average, source average
+on Dec 14), along with the Dec 13 and Dec 14 `team_projection_history.csv` rows and the Vegas, weighted average, source average
 and max projection columns of `standings_history.csv`. Win probabilities and ranges for those days, and
 `forecast_log.csv`, are left as published.
 
@@ -143,6 +147,17 @@ Polymarket's Gamma API (`/events?tag_id=745`, events matched by title, `liquidit
 (series `KXNBAPLAYOFF`, `KXNBARECORD` worst, `KXNBASEEDOU` seed #10, `KXNBAWINS` win thresholds; price = bid/ask midpoint, `liq` = open interest in contracts).
 Charts: make playoffs and worst record (both sites, with a source toggle), make play-in and 1st pick (Polymarket), seed #10 or better and win thresholds (Kalshi).
 Kalshi's draft-lottery series had no open 2027 markets on Nov 24, 2026; add them when they appear. Kalshi can return HTTP 429 under load, so requests retry with a pause.
+
+#### Kalshi projected wins (recorded only)
+Every render also saves Kalshi's win-total markets for all 30 teams (since Dec 27, 2026; the latest run of each Central date wins). They
+are not shown on the page, graded or part of the weighted average. The Bulls & Mavs chart already downloaded all 30 teams, so this adds
+no requests to Kalshi; if Kalshi fails, that run saves nothing and the page renders as usual.
+- `kalshi_projection_history.csv`: one projection per team, with its record at the time. The projection is the win total the market gives a
+  50% chance of beating (like a sportsbook line), interpolated between the two "N+ wins" thresholds around 50%. Quotes over 12 points wide
+  are ignored; a team with no usable quote on each side of 50% is blank. `oi` = open interest in contracts, all thresholds.
+- `kalshi_wins_history.csv`: every threshold's raw bid, ask and open interest, so projections can be rebuilt with another method.
+
+Kalshi traders can see the sportsbook lines, so treat it as a second market reading, not a fully independent source.
 
 ### Bulls & Mavs odds trends
 A chart of the Bulls' and Mavericks' odds over time, saved once a day to `bpi_history.csv` (the latest run of each Central
