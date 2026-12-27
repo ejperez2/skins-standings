@@ -2561,9 +2561,8 @@ kalshi_get <- function(series) {
   }
   stop("Kalshi rate limit")
 }
-kalshi_rows <- function(series, market, keep_event = NULL, line_from = NULL) {
-  evs <- kalshi_get(series)
-  Sys.sleep(0.5)
+kalshi_rows <- function(series, market, keep_event = NULL, line_from = NULL, evs = NULL) {
+  if (is.null(evs)) { evs <- kalshi_get(series); Sys.sleep(0.5) }
   bind_rows(lapply(evs, function(e) {
     if (!is.null(keep_event) && !grepl(keep_event, e$event_ticker)) return(NULL)
     bind_rows(lapply(e$markets, function(m) {
@@ -2579,15 +2578,53 @@ kalshi_rows <- function(series, market, keep_event = NULL, line_from = NULL) {
     }))
   }))
 }
+# The win-total response holds all 30 teams, so it is downloaded once and used twice: the Bulls & Mavs chart and kalshi_wins_history.csv
+kalshi_wins_evs <- tryCatch(kalshi_get("KXNBAWINS"), error = function(e) { message("Kalshi win totals skipped: ", conditionMessage(e)); NULL })
+Sys.sleep(0.5)
 kalshi_today <- tryCatch({
+  if (length(kalshi_wins_evs) == 0) stop("no win totals")
   out <- bind_rows(
     kalshi_rows("KXNBAPLAYOFF", "playoff"),
     kalshi_rows("KXNBARECORD", "worst", keep_event = "WORST$"),
     kalshi_rows("KXNBASEEDOU", "seed10"),
-    kalshi_rows("KXNBAWINS", "wins", line_from = "^.*-([0-9]+)$"))
+    kalshi_rows("KXNBAWINS", "wins", line_from = "^.*-([0-9]+)$", evs = kalshi_wins_evs))
   if (nrow(out) == 0) stop("no Kalshi markets found")
   out
 }, error = function(e) { message("Kalshi markets skipped: ", conditionMessage(e)); NULL })
+
+# --- Kalshi projected wins, all 30 teams: recorded only (not shown, not in the weighted average) ---
+# kalshi_wins_history.csv: every "N+ wins" quote (percent; oi = open interest). kalshi_projection_history.csv: one projection per team.
+# Both keep the latest run of each Chicago date. Projection = the win total the market gives a 50% chance of beating, like a sportsbook
+# line: bid/ask midpoints on a normal scale, interpolated between the two thresholds around 50% ("N+ wins" = N - 0.5).
+# Quotes more than KALSHI_MAX_SPREAD points wide are saved but not used; a team without a usable quote on each side of 50% gets NA.
+KALSHI_MAX_SPREAD <- 12
+kalshi_median <- function(line, bid, ask) {
+  ok <- !is.na(line) & !is.na(bid) & !is.na(ask) & ask > 0 & ask - bid <= KALSHI_MAX_SPREAD
+  o <- order(line[ok]); x <- line[ok][o] - 0.5
+  p <- cummin(((bid[ok] + ask[ok]) / 200)[o])   # the chance of N+ wins can only fall as N rises
+  if (length(p) < 2 || p[1] < 0.5 || p[length(p)] >= 0.5) return(NA_real_)
+  i <- max(which(p >= 0.5)); z <- qnorm(pmin(pmax(p[c(i, i + 1)], 0.005), 0.995))
+  x[i] + (x[i + 1] - x[i]) * z[1] / (z[1] - z[2])
+}
+tryCatch({
+  kw <- bind_rows(lapply(kalshi_wins_evs, function(e) bind_rows(lapply(e$markets, function(m)
+    tibble(abbr = sub("^.*-[0-9]+([A-Z]{3})$", "\\1", m$event_ticker), line = mk_num(sub("^.*-([0-9]+)$", "\\1", m$ticker)),
+           bid = 100 * mk_num(m$yes_bid_dollars), ask = 100 * mk_num(m$yes_ask_dollars), oi = mk_num(m$open_interest_fp))))))
+  if (nrow(kw) > 0) {
+    kw <- kw %>% inner_join(draft_data %>% select(team, abbr), by = "abbr") %>%
+      transmute(date = as.character(today), team, line, bid = round(bid, 3), ask = round(ask, 3), oi)
+    kp <- kw %>% group_by(date, team) %>% summarise(kalshi_proj_wins = round(kalshi_median(line, bid, ask), 2), oi = sum(oi, na.rm = TRUE), .groups = "drop") %>%
+      left_join(df_final_projections %>% select(team, wins = actual_wins, losses = actual_losses), by = "team") %>%
+      select(date, team, wins, losses, kalshi_proj_wins, oi)
+    keep_latest <- function(file, new, ...) {
+      old <- if (file.exists(file)) read.csv(file, stringsAsFactors = FALSE) %>% filter(date != as.character(today)) else NULL
+      write.csv(bind_rows(old, new) %>% arrange(date, team, ...), file, row.names = FALSE, na = "")
+    }
+    keep_latest("kalshi_wins_history.csv", kw, line)
+    keep_latest("kalshi_projection_history.csv", kp)
+    message("Kalshi projected wins saved for ", sum(!is.na(kp$kalshi_proj_wins)), " teams")
+  }
+}, error = function(e) message("Kalshi projected wins not saved: ", conditionMessage(e)))
 
 mk_hist <- if (file.exists(mk_file)) read.csv(mk_file, stringsAsFactors = FALSE) else
   data.frame(date = character(), source = character(), market = character(), team = character(), line = numeric(),
