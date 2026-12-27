@@ -756,6 +756,52 @@ bayes_proj <- safe_scrape("bayesRatings", {
   parse_bayes(read_html(resp_bayes))
 }, empty = tibble(team = character(), bayes_proj_w = numeric()))
 
+# L: Kalshi projected wins - tracked and graded, NOT in the weighted average (shown since Dec 27, 2026)
+# Projection = the win total the market gives a 50% chance of beating, like a sportsbook line: bid/ask midpoints of the "N+ wins"
+# markets on a normal scale, interpolated between the two thresholds around 50% ("N+ wins" = N - 0.5). Quotes more than
+# KALSHI_MAX_SPREAD points wide are saved but not used; a team without a usable quote on each side of 50% gets NA.
+# One response holds all 30 teams; the Bulls & Mavs market chart further down reuses it (kalshi_wins_evs), so it is requested once.
+mk_ua <- user_agent("skins-standings-tracker (personal NBA fantasy page)")
+mk_num <- function(x) suppressWarnings(as.numeric(if (is.null(x) || length(x) == 0) NA else x))
+kalshi_get <- function(series) {
+  for (i in 1:4) {
+    r <- GET("https://api.elections.kalshi.com/trade-api/v2/events", query = list(series_ticker = series, status = "open", with_nested_markets = "true", limit = 200), mk_ua, timeout(30))
+    if (status_code(r) == 429) { Sys.sleep(3 * i); next }
+    stop_for_status(r)
+    return(fromJSON(content(r, as = "text", encoding = "UTF-8"), simplifyVector = FALSE)$events)
+  }
+  stop("Kalshi rate limit")
+}
+KALSHI_MAX_SPREAD <- 25   # 12 blanked the Clippers and Bucks on Dec 27 (14-15 wide); empty markets are 100 wide
+kalshi_median <- function(line, bid, ask) {
+  ok <- !is.na(line) & !is.na(bid) & !is.na(ask) & ask > 0 & ask - bid <= KALSHI_MAX_SPREAD
+  o <- order(line[ok]); x <- line[ok][o] - 0.5
+  p <- cummin(((bid[ok] + ask[ok]) / 200)[o])   # the chance of N+ wins can only fall as N rises
+  if (length(p) < 2 || p[1] < 0.5 || p[length(p)] >= 0.5) return(NA_real_)
+  i <- max(which(p >= 0.5)); z <- qnorm(pmin(pmax(p[c(i, i + 1)], 0.005), 0.995))
+  x[i] + (x[i + 1] - x[i]) * z[1] / (z[1] - z[2])
+}
+kalshi_wins_evs <- safe_scrape("Kalshi win totals", kalshi_get("KXNBAWINS"), empty = NULL)
+kalshi_quotes <- safe_scrape("Kalshi win total quotes", {
+  out <- bind_rows(lapply(kalshi_wins_evs, function(e) bind_rows(lapply(e$markets, function(m)
+    tibble(abbr = sub("^.*-[0-9]+([A-Z]{3})$", "\\1", m$event_ticker), line = mk_num(sub("^.*-([0-9]+)$", "\\1", m$ticker)),
+           bid = 100 * mk_num(m$yes_bid_dollars), ask = 100 * mk_num(m$yes_ask_dollars), oi = mk_num(m$open_interest_fp))))))
+  if (nrow(out) == 0) stop("no win totals")
+  out %>% inner_join(draft_data %>% select(team, abbr), by = "abbr") %>%
+    transmute(team, line, bid = round(bid, 3), ask = round(ask, 3), oi)
+}, empty = tibble(team = character(), line = numeric(), bid = numeric(), ask = numeric(), oi = numeric()))
+kalshi_fresh <- kalshi_quotes %>% group_by(team) %>%
+  summarise(kalshi_proj_wins = round(kalshi_median(line, bid, ask), 2), oi = sum(oi, na.rm = TRUE), .groups = "drop")
+# Kalshi sometimes refuses requests (HTTP 429): a team with no projection this run uses its last saved one, up to 2 days old
+kalshi_file <- "kalshi_projection_history.csv"
+kalshi_saved <- if (file.exists(kalshi_file)) read.csv(kalshi_file, stringsAsFactors = FALSE) %>%
+  filter(!is.na(kalshi_proj_wins), as.Date(date) >= Sys.Date() - 2) %>%
+  group_by(team) %>% slice_max(date, n = 1, with_ties = FALSE) %>% ungroup() %>% select(team, saved_w = kalshi_proj_wins) else
+  tibble(team = character(), saved_w = numeric())
+kalshi_proj <- draft_data %>% select(team) %>%
+  left_join(kalshi_fresh %>% select(team, kalshi_proj_wins), by = "team") %>% left_join(kalshi_saved, by = "team") %>%
+  transmute(team, kalshi_proj_w = coalesce(kalshi_proj_wins, saved_w))
+
 # --- Step 3: Combine All Projections ---
 
 # Create a master team name crosswalk function to standardize ALL sources
@@ -960,6 +1006,7 @@ df_final_projections <- all_teams %>%
   left_join(dnt_proj, by = "team") %>%
   left_join(crafted_proj, by = "team") %>%
   left_join(bayes_proj, by = "team") %>%
+  left_join(kalshi_proj, by = "team") %>%
   left_join(nba_standings, by = "team") %>%
   # Join hardcoded picks LAST to ensure they are NEVER overwritten
   left_join(HARDCODED_PICKS, by = "team") %>%
@@ -986,11 +1033,12 @@ df_final_projections <- all_teams %>%
     # Opta (The Analyst): tracked only, not in the weighted average
     opta_skins = if_else(skins_pick == "W", opta_proj_w, 82 - opta_proj_w),
     
-    # DARKO, Dunks & Threes, Crafted NBA and bayesRatings: tracked only, not in the weighted average
+    # DARKO, Dunks & Threes, Crafted NBA, bayesRatings and Kalshi: tracked only, not in the weighted average
     darko_skins = if_else(skins_pick == "W", darko_proj_w, 82 - darko_proj_w),
     dnt_skins = if_else(skins_pick == "W", dnt_proj_w, 82 - dnt_proj_w),
     crafted_skins = if_else(skins_pick == "W", crafted_proj_w, 82 - crafted_proj_w),
     bayes_skins = if_else(skins_pick == "W", bayes_proj_w, 82 - bayes_proj_w),
+    kalshi_skins = if_else(skins_pick == "W", kalshi_proj_w, 82 - kalshi_proj_w),
     
     # Calculate weighted average using skins (which now correctly apply draft picks)
     # Updated formula to include Basketball Reference
@@ -1005,7 +1053,7 @@ df_final_projections <- all_teams %>%
     ),
     
     # Calculate max projection for each team
-    max_projection = pmax(weighted_average, vegas_consensus, tr_skins, espn_skins, cbs_skins, br_skins, opta_skins, darko_skins, dnt_skins, crafted_skins, bayes_skins, na.rm = TRUE),
+    max_projection = pmax(weighted_average, vegas_consensus, tr_skins, espn_skins, cbs_skins, br_skins, opta_skins, darko_skins, dnt_skins, crafted_skins, bayes_skins, kalshi_skins, na.rm = TRUE),
     
     # Calculate actual skins based on HARDCODED pick type from draft (never inferred)
     actual_skins = if_else(skins_pick == "W", actual_wins, actual_losses),
@@ -1043,7 +1091,7 @@ proj_history <- if (file.exists(proj_history_file)) {
 if (now_ct$hour >= 5 && (is.null(proj_history) || !any(proj_history$date == snapshot_date))) {
   snapshot <- df_final_projections %>%
     transmute(date = snapshot_date, team, wins = actual_wins, losses = actual_losses,
-              vegas = vegas_proj_wins, tr = tr_proj_w, espn = espn_proj_w, cbs = cbs_proj_w, br = br_proj_w, opta = opta_proj_w, darko = darko_proj_w, dnt = dnt_proj_w, crafted = crafted_proj_w, bayes = bayes_proj_w,
+              vegas = vegas_proj_wins, tr = tr_proj_w, espn = espn_proj_w, cbs = cbs_proj_w, br = br_proj_w, opta = opta_proj_w, darko = darko_proj_w, dnt = dnt_proj_w, crafted = crafted_proj_w, bayes = bayes_proj_w, kalshi = kalshi_proj_w,
               weighted = if_else(skins_pick == "W", weighted_average, 82 - weighted_average))
   proj_history <- bind_rows(proj_history, snapshot) %>% arrange(date, team)
   write.csv(proj_history, proj_history_file, row.names = FALSE)
@@ -1075,12 +1123,13 @@ player_scores <- draft_data %>%
     `D&T` = sum_or_na(dnt_skins),
     `Crafted` = sum_or_na(crafted_skins),
     `bayesRatings` = sum_or_na(bayes_skins),
+    `Kalshi` = sum_or_na(kalshi_skins),
     `Max Proj` = sum_or_na(max_projection)
   ) %>%
-  mutate(`Proj Avg` = rowMeans(select(., `Vegas Consensus`, `TR`, `ESPN`, `CBS`, `BB-Ref`, `Opta`, `DARKO`, `D&T`, `Crafted`, `bayesRatings`), na.rm = TRUE),
+  mutate(`Proj Avg` = rowMeans(select(., `Vegas Consensus`, `TR`, `ESPN`, `CBS`, `BB-Ref`, `Opta`, `DARKO`, `D&T`, `Crafted`, `bayesRatings`, `Kalshi`), na.rm = TRUE),
          `Proj Avg` = if_else(is.nan(`Proj Avg`), NA_real_, `Proj Avg`)) %>%
   select(player, `Actual Skins`, `Skins %`, `% Projected`, `Weighted Average`, 
-         `Vegas Consensus`, `TR`, `ESPN`, `CBS`, `BB-Ref`, `Opta`, `DARKO`, `D&T`, `Crafted`, `bayesRatings`, `Proj Avg`, `Max Proj`) %>%
+         `Vegas Consensus`, `TR`, `ESPN`, `CBS`, `BB-Ref`, `Opta`, `DARKO`, `D&T`, `Crafted`, `bayesRatings`, `Kalshi`, `Proj Avg`, `Max Proj`) %>%
   arrange(desc(`Actual Skins`))
 
 # --- Step 5.5: Projection uncertainty (likely ranges and chance to win) ---
@@ -1438,6 +1487,7 @@ current_standings <- player_scores %>%
     dnt = `D&T`,
     crafted = `Crafted`,
     bayes = `bayesRatings`,
+    kalshi = `Kalshi`,
     projection_average = `Proj Avg`,
     max_projection = `Max Proj`,
     win_prob = `Chance to Win`,
@@ -1501,6 +1551,7 @@ if(needs_zero_start) {
     dnt = NA,
     crafted = NA,
     bayes = NA,
+    kalshi = NA,
     projection_average = NA,
     max_projection = NA,
     date = min_date - 1
@@ -1547,7 +1598,8 @@ SK_LINKS <- c(TR = "https://www.teamrankings.com/nba/projections/standings/",
               DARKO = "https://beta.darko.app/standings",
               `D&T` = "https://dunksandthrees.com/playoff-probabilities",
               Crafted = "https://craftednba.com/season-projections",
-              bayesRatings = "https://bayesratings.com/nba/futures/")
+              bayesRatings = "https://bayesratings.com/nba/futures/",
+              Kalshi = "https://kalshi.com/sports/basketball")
 sk_src_label <- function(l) if (l %in% names(SK_LINKS)) sprintf("<a href='%s' target='_blank' rel='noopener'>%s</a>", SK_LINKS[[l]], l) else l
 ```
 
@@ -1570,7 +1622,7 @@ raw_html(
           100 * WEIGHTS[["vegas"]], 100 * WEIGHTS[["tr"]], 100 * WEIGHTS[["espn"]], 100 * WEIGHTS[["cbs"]],
           if (vegas_frozen) sprintf(" <b>No Vegas line has moved in %d+ days (stale feed), so Vegas is left out until lines update.</b>", VEGAS_FREEZE_DAYS)
           else if (vegas_carried > 0) sprintf(" Today %d team(s) use the previous day's line.", vegas_carried) else ""),
-  "<dt>BB-Ref, Opta, DARKO, D&amp;T, Crafted, bayesRatings</dt><dd>Shown and graded for accuracy but not in the weighted average. Opta (The Analyst), DARKO, Dunks &amp; Threes, Crafted NBA and bayesRatings (added Dec 25) are on trial in 2026-27 and may join the blend next season if they prove accurate.</dd>",
+  "<dt>BB-Ref, Opta, DARKO, D&amp;T, Crafted, bayesRatings, Kalshi</dt><dd>Shown and graded for accuracy but not in the weighted average. Opta (The Analyst), DARKO, Dunks &amp; Threes, Crafted NBA, bayesRatings (added Dec 25) and Kalshi (added Dec 27) are on trial in 2026-27 and may join the blend next season if they prove accurate. Kalshi is a prediction market: its number is the win total its prices give a 50% chance of beating, so like Vegas it is a betting market, not a model.</dd>",
   sprintf(paste0("<dt>Chance to win</dt><dd>%s simulated seasons around the weighted average. It narrows as more games are played. ",
                  "Uncertainty is based on %s. %s The spread combines game-to-game luck in the games left ",
                  "and the chance the projection misjudges the team (currently %.1f wins over a full season, shrinking as games are played); ",
@@ -1601,10 +1653,10 @@ if (!draft_complete) {
   cat("\n## Draft Board\n\n")
 
   draft_board <- df_final_projections %>%
-    select(team, abbr, vegas_proj_wins, tr_proj_w, espn_proj_w, cbs_proj_w, br_proj_w, opta_proj_w, darko_proj_w, dnt_proj_w, crafted_proj_w, bayes_proj_w) %>%
+    select(team, abbr, vegas_proj_wins, tr_proj_w, espn_proj_w, cbs_proj_w, br_proj_w, opta_proj_w, darko_proj_w, dnt_proj_w, crafted_proj_w, bayes_proj_w, kalshi_proj_w) %>%
     left_join(draft_data %>% select(team, player, skins_pick), by = "team") %>%
     rowwise() %>%
-    mutate(avg_proj_w = mean(c(vegas_proj_wins, tr_proj_w, espn_proj_w, cbs_proj_w, br_proj_w, opta_proj_w, darko_proj_w, dnt_proj_w, crafted_proj_w, bayes_proj_w), na.rm = TRUE)) %>%
+    mutate(avg_proj_w = mean(c(vegas_proj_wins, tr_proj_w, espn_proj_w, cbs_proj_w, br_proj_w, opta_proj_w, darko_proj_w, dnt_proj_w, crafted_proj_w, bayes_proj_w, kalshi_proj_w), na.rm = TRUE)) %>%
     ungroup() %>%
     mutate(
       avg_proj_w = if_else(is.nan(avg_proj_w), NA_real_, avg_proj_w),
@@ -1628,6 +1680,7 @@ if (!draft_complete) {
       `D&T W` = fmt1(dnt_proj_w),
       `Crafted W` = fmt1(crafted_proj_w),
       `bayesRatings W` = fmt1(bayes_proj_w),
+      `Kalshi W` = fmt1(kalshi_proj_w),
       `Avg Proj W` = fmt1(avg_proj_w),
       `Best Side` = coalesce(best_side, ""),
       `Proj Skins` = fmt1(best_side_skins),
@@ -1651,13 +1704,13 @@ knitr::opts_chunk$set(eval = draft_complete)
 
 ```{r season-charts, echo=FALSE, results='asis'}
 # Interactive charts (drawn in the browser from standings_history.csv, embedded below as JSON)
-for (col in c("win_prob", "win_prob_ignore_hot", "win_prob_best", "win_prob_cautious", "range_lo", "range_hi", "max_projection", "opta", "darko", "dnt", "crafted", "bayes")) if (!col %in% names(history)) history[[col]] <- NA_real_
+for (col in c("win_prob", "win_prob_ignore_hot", "win_prob_best", "win_prob_cautious", "range_lo", "range_hi", "max_projection", "opta", "darko", "dnt", "crafted", "bayes", "kalshi")) if (!col %in% names(history)) history[[col]] <- NA_real_
 chart_hist <- history %>%
   filter(player %in% PLAYERS) %>%
   arrange(date, player) %>%
   transmute(d = format(date, "%Y-%m-%d"), p = player, sk = actual_skins, pct = skins_pct, pace = pct_projected,
             wa = weighted_average, v = vegas_consensus, tr = team_rankings, es = espn_bpi, cb = cbs_sports,
-            br = basketball_reference, op = opta, dk = darko, dt = dnt, cr = crafted, ba = bayes, avg = projection_average, mx = max_projection,
+            br = basketball_reference, op = opta, dk = darko, dt = dnt, cr = crafted, ba = bayes, ka = kalshi, avg = projection_average, mx = max_projection,
             win = win_prob, winh = win_prob_ignore_hot, winb = win_prob_best, lo = range_lo, hi = range_hi,
             # Cautious series: its own column from 2026-11-25; before that it was the headline (win_prob)
             winc = coalesce(win_prob_cautious, if_else(grepl("best guess default", model_version), NA_real_, win_prob)))
@@ -1711,6 +1764,7 @@ st_rows <- list(
   list("D&T", ps$`D&T`, col_mean(ps$`D&T`), sk_f1, ""),
   list("Crafted", ps$Crafted, col_mean(ps$Crafted), sk_f1, ""),
   list("bayesRatings", ps$bayesRatings, col_mean(ps$bayesRatings), sk_f1, ""),
+  list("Kalshi", ps$Kalshi, col_mean(ps$Kalshi), sk_f1, ""),
   list("Source avg", ps$`Proj Avg`, col_mean(ps$`Proj Avg`), sk_f1, ""),
   list("Max", ps$`Max Proj`, col_mean(ps$`Max Proj`), sk_f1, "")
 )
@@ -1811,7 +1865,7 @@ if (!is.null(uncertainty)) {
 # Rosters: one player at a time (tabs), each team expandable to its source-by-source numbers
 roster_teams <- draft_data %>%
   left_join(df_final_projections %>% select(-abbr, -skins_pick), by = "team") %>%
-  mutate(proj_avg = rowMeans(cbind(vegas_consensus, tr_skins, espn_skins, cbs_skins, br_skins, opta_skins, darko_skins, dnt_skins, crafted_skins, bayes_skins), na.rm = TRUE),
+  mutate(proj_avg = rowMeans(cbind(vegas_consensus, tr_skins, espn_skins, cbs_skins, br_skins, opta_skins, darko_skins, dnt_skins, crafted_skins, bayes_skins, kalshi_skins), na.rm = TRUE),
          proj_avg = if_else(is.nan(proj_avg), NA_real_, proj_avg))
 # Preseason projection = weighted average from the last snapshot on or before opening night, as skins for the drafted side
 pre_dates <- if (is.null(proj_history)) as.Date(character(0)) else proj_history$date[proj_history$date <= SEASON_START]
@@ -1835,7 +1889,7 @@ roster_html <- vapply(PLAYERS, function(p) {
               TR = sk_f1(t$tr_skins), ESPN = sk_f1(t$espn_skins), CBS = sk_f1(t$cbs_skins),
               `BB-Ref` = sk_f1(t$br_skins), Opta = sk_f1(t$opta_skins),
               DARKO = sk_f1(t$darko_skins), `D&T` = sk_f1(t$dnt_skins),
-              Crafted = sk_f1(t$crafted_skins), bayesRatings = sk_f1(t$bayes_skins), `Source avg` = sk_f1(t$proj_avg), Max = sk_f1(t$max_projection))
+              Crafted = sk_f1(t$crafted_skins), bayesRatings = sk_f1(t$bayes_skins), Kalshi = sk_f1(t$kalshi_skins), `Source avg` = sk_f1(t$proj_avg), Max = sk_f1(t$max_projection))
     sprintf(paste0(
       "<details><summary class=\"sk-rrow\"><span class=\"sk-tm\">%s <span class=\"sk-pick\" title=\"%s\">%s</span></span>",
       "<span>%d</span><span>%s</span><span><b>%s</b><div class=\"sk-mini\"><span style=\"width:%.1f%%\"></span></div></span>",
@@ -1895,12 +1949,12 @@ raw_html("<details class=\"sk-fold\"><summary>Projection accuracy</summary><div 
 # Sources already include results to date, so we only grade games played after the projection was saved:
 #   expected wins since D = (projected wins - wins at D) / (games left at D) * games played since D
 #   miss = |actual wins since D - expected wins since D|, averaged over teams (in wins)
-ACC_SOURCES <- c(tr = "TeamRankings", espn = "ESPN BPI", cbs = "CBS", vegas = "Vegas", br = "BB-Ref", opta = "Opta", darko = "DARKO", dnt = "Dunks & Threes", crafted = "Crafted NBA", bayes = "bayesRatings",
+ACC_SOURCES <- c(tr = "TeamRankings", espn = "ESPN BPI", cbs = "CBS", vegas = "Vegas", br = "BB-Ref", opta = "Opta", darko = "DARKO", dnt = "Dunks & Threes", crafted = "Crafted NBA", bayes = "bayesRatings", kalshi = "Kalshi",
                  weighted = "Weighted Average", baseline = "Baseline: .500 rest of season")
 # Added too late to share a grading window with the rest: left out of the since-all-tracked column, Gap to best and
 # Suggested weights (which start the first day every source had data and would otherwise restart at its first day), and
 # never bolded in or ranked by "Since opening", where its short window makes any miss look small.
-LATE_ADDED <- "bayes"
+LATE_ADDED <- c("bayes", "kalshi")
 MIN_GAMES <- 5   # average games per team since the projection before a window is graded (~2 weeks; published Nov 10, 2026 at ~10 games)
 acc_p <- function(txt, size = 14) cat(sprintf("<p style='font-size:%dpx; margin-top:4px; margin-bottom:6px;'>%s</p>\n", size, txt))
 
@@ -2107,7 +2161,7 @@ if (is.null(h) || nrow(h) == 0) {
                  "Only games played after the projection was saved count, so no source gets credit for results it already knew. ",
                  "The .500 baseline simply assumes every team wins half its remaining games; a source has to beat it to be adding anything."), 13)
     if (common_ok)
-      acc_p(sprintf(paste0("<b>Since %s</b> grades every source over the same games, starting the first day all of them had a projection for the whole league (bayesRatings, added Dec 25, is left out so the window does not restart). ",
+      acc_p(sprintf(paste0("<b>Since %s</b> grades every source over the same games, starting the first day all of them had a projection for the whole league (bayesRatings and Kalshi, added in late December, are left out so the window does not restart). ",
                            "That is the fairest side-by-side: the since-opening column gives the sources added later (*) fewer, easier games."),
                     format(common_start, "%b %d")), 13)
     acc_p(paste0("<b>Gap to best:</b> how many wins per team a source is behind the source with the lowest score, with a 90% range. With only 30 teams and a few weeks of games, ",
@@ -2121,7 +2175,7 @@ if (is.null(h) || nrow(h) == 0) {
       acc_p(paste0("* Not tracked on opening night; graded since its first saved projection (",
                    paste(sprintf("%s: %s", ACC_SOURCES[names(late_start)],
                                  vapply(late_start, function(x) format(x$date, "%b %d"), "")), collapse = "; "),
-                   "). Opta, DARKO, Dunks &amp; Threes, Crafted NBA and bayesRatings are tracked for accuracy only and are not in the weighted average."), 13)
+                   "). Opta, DARKO, Dunks &amp; Threes, Crafted NBA, bayesRatings and Kalshi are tracked for accuracy only and are not in the weighted average."), 13)
     raw_html("</details>")
 
     # Suggested weights: best mix (10% steps) of EVERY source with a full-league projection, scored from the first snapshot
@@ -2166,7 +2220,7 @@ if (is.null(h) || nrow(h) == 0) {
       best_w <- setNames(grid[which.min(grid_miss), ], cand)
       lbl <- gsub("&", "&amp;", ACC_SOURCES[cand], fixed = TRUE)
       fmt_w <- function(w) paste(sprintf("%s %.0f%%", lbl[w > 0], 100 * w[w > 0]), collapse = ", ")
-      acc_p(sprintf(paste0("<b>Suggested weights</b> (best fit across %d sources, bayesRatings left out as too new, graded since %s, about %.0f games per team): %s &mdash; ",
+      acc_p(sprintf(paste0("<b>Suggested weights</b> (best fit across %d sources, bayesRatings and Kalshi left out as too new, graded since %s, about %.0f games per team): %s &mdash; ",
                            "miss %.2f vs %.2f for the Weighted Average (current weights: %s) and %.2f averaging all %d equally. ",
                            "Scored the same way as the Gap to best column (root-mean-square miss, averaging every daily projection since %s), ",
                            "over the same window as the Since %s column (the first day all of those sources had a projection). It is a root-mean-square miss, so it reads higher than that column's plain average."),
@@ -2186,7 +2240,7 @@ if (is.null(h) || nrow(h) == 0) {
     })
     ACC_WINDOWS <- c(15, 30, 45, 60)
     acc_cols <- c("TeamRankings" = "#4C9BE8", "ESPN BPI" = "#E26A54", "CBS" = "#22A794", "Vegas" = "#EE9944", "BB-Ref" = "#CC6FA8",
-                  "Opta" = "#B8C94A", "DARKO" = "#9C8AE0", "Dunks & Threes" = "#E0B04A", "Crafted NBA" = "#5BC8D6", "bayesRatings" = "#D9D9D9")
+                  "Opta" = "#B8C94A", "DARKO" = "#9C8AE0", "Dunks & Threes" = "#E0B04A", "Crafted NBA" = "#5BC8D6", "bayesRatings" = "#D9D9D9", "Kalshi" = "#7BE07B")
     win_start <- function(a, nd) { d0 <- pick_start(a - nd); if (is.na(d0) || d0 < opening) opening else d0 }
     trend_for <- function(nd) bind_rows(lapply(sort(unique(h$date)), function(a) {
       d0 <- win_start(a, nd)
@@ -2407,9 +2461,9 @@ nba_tbl <- df_final_projections %>%
             w = actual_wins, l = actual_losses,
             wa = if_else(skins_pick == "W", weighted_average, 82 - weighted_average),
             v = vegas_proj_wins, tr = tr_proj_w, es = espn_proj_w, cb = cbs_proj_w, br = br_proj_w,
-            op = opta_proj_w, dk = darko_proj_w, dt = dnt_proj_w, cr = crafted_proj_w, ba = bayes_proj_w)
+            op = opta_proj_w, dk = darko_proj_w, dt = dnt_proj_w, cr = crafted_proj_w, ba = bayes_proj_w, ka = kalshi_proj_w)
 # Projection dropdown order: best (lowest average miss) first, from the Projection accuracy table above
-acc_js_key <- c(vegas = "v", tr = "tr", espn = "es", cbs = "cb", br = "br", opta = "op", darko = "dk", dnt = "dt", crafted = "cr", bayes = "ba", weighted = "wa")
+acc_js_key <- c(vegas = "v", tr = "tr", espn = "es", cbs = "cb", br = "br", opta = "op", darko = "dk", dnt = "dt", crafted = "cr", bayes = "ba", kalshi = "ka", weighted = "wa")
 acc_rank <- if (exists("acc") && is.data.frame(acc)) {
   a <- acc[acc$key %in% names(acc_js_key), ]
   a <- a[!(a$key %in% LATE_ADDED & is.na(a$last30)), ]   # its short since-opening window is not comparable; listed last, unranked
@@ -2522,8 +2576,7 @@ raw_html(
 MK_TEAMS <- c("Chicago Bulls" = "CHI", "Dallas Mavericks" = "DAL")
 mk_file <- "market_history.csv"
 mk_cols <- c("date", "source", "market", "team", "line", "price", "liq", "bid", "ask")
-mk_ua <- user_agent("skins-standings-tracker (personal NBA fantasy page)")
-mk_num <- function(x) suppressWarnings(as.numeric(if (is.null(x) || length(x) == 0) NA else x))
+
 
 # --- Polymarket: active NBA-tag events, matched by title so a new season's slugs/years don't matter ---
 PM_EVENTS <- c(playoff = "Team to Make Playoffs$", playin = "Team to Make Play-In$", first = "Draft Lottery: 1st Pick$", worst = "Worst Regular Season Record$")
@@ -2552,15 +2605,6 @@ pm_today <- tryCatch({
 }, error = function(e) { message("Polymarket markets skipped: ", conditionMessage(e)); NULL })
 
 # --- Kalshi: open events of five series. Price = bid/ask midpoint (last trade when there is no ask): thin markets often have no recent trade ---
-kalshi_get <- function(series) {
-  for (i in 1:4) {
-    r <- GET("https://api.elections.kalshi.com/trade-api/v2/events", query = list(series_ticker = series, status = "open", with_nested_markets = "true", limit = 200), mk_ua, timeout(30))
-    if (status_code(r) == 429) { Sys.sleep(3 * i); next }
-    stop_for_status(r)
-    return(fromJSON(content(r, as = "text", encoding = "UTF-8"), simplifyVector = FALSE)$events)
-  }
-  stop("Kalshi rate limit")
-}
 kalshi_rows <- function(series, market, keep_event = NULL, line_from = NULL, evs = NULL) {
   if (is.null(evs)) { evs <- kalshi_get(series); Sys.sleep(0.5) }
   bind_rows(lapply(evs, function(e) {
@@ -2578,9 +2622,6 @@ kalshi_rows <- function(series, market, keep_event = NULL, line_from = NULL, evs
     }))
   }))
 }
-# The win-total response holds all 30 teams, so it is downloaded once and used twice: the Bulls & Mavs chart and kalshi_wins_history.csv
-kalshi_wins_evs <- tryCatch(kalshi_get("KXNBAWINS"), error = function(e) { message("Kalshi win totals skipped: ", conditionMessage(e)); NULL })
-Sys.sleep(0.5)
 kalshi_today <- tryCatch({
   if (length(kalshi_wins_evs) == 0) stop("no win totals")
   out <- bind_rows(
@@ -2592,37 +2633,18 @@ kalshi_today <- tryCatch({
   out
 }, error = function(e) { message("Kalshi markets skipped: ", conditionMessage(e)); NULL })
 
-# --- Kalshi projected wins, all 30 teams: recorded only (not shown, not in the weighted average) ---
+# --- Kalshi win totals, all 30 teams (fetched in Step 2): only this run's fresh quotes are saved, latest run of each Chicago date ---
 # kalshi_wins_history.csv: every "N+ wins" quote (percent; oi = open interest). kalshi_projection_history.csv: one projection per team.
-# Both keep the latest run of each Chicago date. Projection = the win total the market gives a 50% chance of beating, like a sportsbook
-# line: bid/ask midpoints on a normal scale, interpolated between the two thresholds around 50% ("N+ wins" = N - 0.5).
-# Quotes more than KALSHI_MAX_SPREAD points wide are saved but not used; a team without a usable quote on each side of 50% gets NA.
-KALSHI_MAX_SPREAD <- 12
-kalshi_median <- function(line, bid, ask) {
-  ok <- !is.na(line) & !is.na(bid) & !is.na(ask) & ask > 0 & ask - bid <= KALSHI_MAX_SPREAD
-  o <- order(line[ok]); x <- line[ok][o] - 0.5
-  p <- cummin(((bid[ok] + ask[ok]) / 200)[o])   # the chance of N+ wins can only fall as N rises
-  if (length(p) < 2 || p[1] < 0.5 || p[length(p)] >= 0.5) return(NA_real_)
-  i <- max(which(p >= 0.5)); z <- qnorm(pmin(pmax(p[c(i, i + 1)], 0.005), 0.995))
-  x[i] + (x[i + 1] - x[i]) * z[1] / (z[1] - z[2])
-}
 tryCatch({
-  kw <- bind_rows(lapply(kalshi_wins_evs, function(e) bind_rows(lapply(e$markets, function(m)
-    tibble(abbr = sub("^.*-[0-9]+([A-Z]{3})$", "\\1", m$event_ticker), line = mk_num(sub("^.*-([0-9]+)$", "\\1", m$ticker)),
-           bid = 100 * mk_num(m$yes_bid_dollars), ask = 100 * mk_num(m$yes_ask_dollars), oi = mk_num(m$open_interest_fp))))))
-  if (nrow(kw) > 0) {
-    kw <- kw %>% inner_join(draft_data %>% select(team, abbr), by = "abbr") %>%
-      transmute(date = as.character(today), team, line, bid = round(bid, 3), ask = round(ask, 3), oi)
-    kp <- kw %>% group_by(date, team) %>% summarise(kalshi_proj_wins = round(kalshi_median(line, bid, ask), 2), oi = sum(oi, na.rm = TRUE), .groups = "drop") %>%
-      left_join(df_final_projections %>% select(team, wins = actual_wins, losses = actual_losses), by = "team") %>%
-      select(date, team, wins, losses, kalshi_proj_wins, oi)
+  if (nrow(kalshi_quotes) > 0) {
     keep_latest <- function(file, new, ...) {
-      old <- if (file.exists(file)) read.csv(file, stringsAsFactors = FALSE) %>% filter(date != as.character(today)) else NULL
+      old <- if (file.exists(file)) read.csv(file, stringsAsFactors = FALSE) %>% filter(!(date == as.character(today) & team %in% new$team)) else NULL
       write.csv(bind_rows(old, new) %>% arrange(date, team, ...), file, row.names = FALSE, na = "")
     }
-    keep_latest("kalshi_wins_history.csv", kw, line)
-    keep_latest("kalshi_projection_history.csv", kp)
-    message("Kalshi projected wins saved for ", sum(!is.na(kp$kalshi_proj_wins)), " teams")
+    keep_latest("kalshi_wins_history.csv", kalshi_quotes %>% mutate(date = as.character(today), .before = 1), line)
+    keep_latest(kalshi_file, kalshi_fresh %>% left_join(df_final_projections %>% select(team, wins = actual_wins, losses = actual_losses), by = "team") %>%
+      transmute(date = as.character(today), team, wins, losses, kalshi_proj_wins, oi) %>%
+      filter(!is.na(kalshi_proj_wins)))   # a blank never replaces a projection saved earlier today
   }
 }, error = function(e) message("Kalshi projected wins not saved: ", conditionMessage(e)))
 
@@ -3120,7 +3142,7 @@ raw_html(
   var f0 = function (v) { return v.toFixed(0); }, f1 = function (v) { return v.toFixed(1); };
   var CH = {
     proj: { ttl: "Projected final skins",
-      opts: [["wa", "Weighted avg"], ["v", "Vegas"], ["tr", "TR"], ["es", "ESPN"], ["cb", "CBS"], ["br", "BB-Ref"], ["op", "Opta"], ["dk", "DARKO"], ["dt", "D&amp;T"], ["cr", "Crafted"], ["ba", "bayesRatings"], ["avg", "Source avg"], ["mx", "Max"], ["pace", "Skins % projection"]],
+      opts: [["wa", "Weighted avg"], ["v", "Vegas"], ["tr", "TR"], ["es", "ESPN"], ["cb", "CBS"], ["br", "BB-Ref"], ["op", "Opta"], ["dk", "DARKO"], ["dt", "D&amp;T"], ["cr", "Crafted"], ["ba", "bayesRatings"], ["ka", "Kalshi"], ["avg", "Source avg"], ["mx", "Max"], ["pace", "Skins % projection"]],
       dsc: function (o) { return o === "wa" ? (state.ci ? "Weighted average with the 4-in-5 likely range (dashed). Pick yourself above to see just your range." : "Weighted average of the sources.") : o === "pace" ? "Each team's skins % × 82, added up." : "Projected final skins from this source."; },
       get: function (r, o) { return o === "pace" && !(r.pace > 0) ? null : r[o]; }, band: function (o) { return o === "wa"; },
       // Most sources share one tight axis so they compare at a glance; a few get their own: BB-Ref (low, starts at 410),
@@ -3322,7 +3344,7 @@ raw_html(
   var el = document.getElementById("sk-nba-data"), tbl = document.getElementById("sk-nba");
   if (!el || !tbl) return;
   var D = JSON.parse(el.textContent), T = D.teams, COLORS = D.colors, MISS = D.miss || {};
-  var SRC = [["wa", "Weighted avg"], ["v", "Vegas"], ["tr", "TeamRankings"], ["es", "ESPN BPI"], ["cb", "CBS"], ["br", "BB-Ref"], ["op", "Opta"], ["dk", "DARKO"], ["dt", "Dunks & Threes"], ["cr", "Crafted NBA"], ["ba", "bayesRatings"]]
+  var SRC = [["wa", "Weighted avg"], ["v", "Vegas"], ["tr", "TeamRankings"], ["es", "ESPN BPI"], ["cb", "CBS"], ["br", "BB-Ref"], ["op", "Opta"], ["dk", "DARKO"], ["dt", "Dunks & Threes"], ["cr", "Crafted NBA"], ["ba", "bayesRatings"], ["ka", "Kalshi"]]
     .filter(function (s) { return T.some(function (t) { return t[s[0]] != null; }); });   // skip sources with no numbers yet (e.g. CBS before it publishes)
   // Order by accuracy so far (lowest miss first); sources not graded yet go last
   SRC.sort(function (a, b) { var x = MISS[a[0]], y = MISS[b[0]]; return (x == null ? 99 : x) - (y == null ? 99 : y); });

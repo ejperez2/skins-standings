@@ -125,7 +125,7 @@ Crafted NBA (added Oct 27, 2026) has its preseason run (Oct 20) backfilled into 
 is graded from opening night like the core sources.
 bayesRatings (added Dec 25, 2026) is in `LATE_ADDED`: it is graded from its first snapshot and joins the last-30-days
 column and trend chart, but is left out of the since-all-tracked column, Gap to best and Suggested weights, because
-those start on the first day every source has data and would lose two months of grading.
+those start on the first day every source has data and would lose two months of grading. Kalshi (added Dec 27, 2026) is treated the same way.
 
 #### Past seasons (inside Projection accuracy)
 A season picker (default 2025-26; also 2024-25, 2023-24, 2022-23, all four combined, and 2023-24 to 2025-26
@@ -148,13 +148,15 @@ Polymarket's Gamma API (`/events?tag_id=745`, events matched by title, `liquidit
 Charts: make playoffs and worst record (both sites, with a source toggle), make play-in and 1st pick (Polymarket), seed #10 or better and win thresholds (Kalshi).
 Kalshi's draft-lottery series had no open 2027 markets on Nov 24, 2026; add them when they appear. Kalshi can return HTTP 429 under load, so requests retry with a pause.
 
-#### Kalshi projected wins (recorded only)
-Every render also saves Kalshi's win-total markets for all 30 teams (since Dec 27, 2026; the latest run of each Central date wins). They
-are not shown on the page, graded or part of the weighted average. The Bulls & Mavs chart already downloaded all 30 teams, so this adds
-no requests to Kalshi; if Kalshi fails, that run saves nothing and the page renders as usual.
+#### Kalshi projected wins
+Kalshi's win-total markets for all 30 teams are a listed source since Dec 27, 2026: shown everywhere the other sources are, graded (as a
+`LATE_ADDED` source), and part of Source avg and Max, but not of the weighted average. They are fetched in Step 2 and the Bulls & Mavs chart
+reuses the same download, so this adds no requests. If Kalshi refuses (HTTP 429), the last saved projection is used, up to 2 days old, and
+nothing new is saved. `kalshi` is the column in `standings_history.csv` and `team_projection_history.csv` (its Dec 27 snapshot was
+backfilled from that afternoon's prices, with every team's record unchanged since the morning).
 - `kalshi_projection_history.csv`: one projection per team, with its record at the time. The projection is the win total the market gives a
-  50% chance of beating (like a sportsbook line), interpolated between the two "N+ wins" thresholds around 50%. Quotes over 12 points wide
-  are ignored; a team with no usable quote on each side of 50% is blank. `oi` = open interest in contracts, all thresholds.
+  50% chance of beating (like a sportsbook line), interpolated between the two "N+ wins" thresholds around 50%. Quotes over 25 points wide
+  are ignored; a team with no usable quote on each side of 50% is not saved that run (an earlier one that day is kept). `oi` = open interest in contracts, all thresholds.
 - `kalshi_wins_history.csv`: every threshold's raw bid, ask and open interest, so projections can be rebuilt with another method.
 
 Kalshi traders can see the sportsbook lines, so treat it as a second market reading, not a fully independent source.
@@ -593,9 +595,9 @@ The Projection Accuracy section re-checks this on 2026-27 data as the season goe
 ### 6. Projection Average
 ```r
 projection_average = mean(vegas_consensus, team_rankings, espn_bpi, cbs_sports,
-                         basketball_reference, opta, darko, dnt, crafted, bayes)   # those with a value
+                         basketball_reference, opta, darko, dnt, crafted, bayes, kalshi)   # those with a value
 ```
-- Shown as "Source avg": simple mean of every listed source (10 since Dec 25, 2026, 9 before; Vegas, TR, ESPN and CBS only
+- Shown as "Source avg": simple mean of every listed source (11 since Dec 27, 2026, 10 since Dec 25, 9 before; Vegas, TR, ESPN and CBS only
   until Oct 27, 2026, when it was widened and `standings_history.csv` was recomputed to match)
 - Treats each source equally
 - Provides alternative to weighted approach
