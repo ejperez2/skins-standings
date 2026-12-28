@@ -1,12 +1,13 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Projection model clusters</title>
+<title>How the projection models relate</title>
+<meta name="claude:search" content="Comparison of 11 NBA win projection sources, betting markets and statistical models, for the 2026-27 season: which ones agree, how they group, move and converge, and how accurate each has been. A long report page with heatmaps, dot plots and line charts to hover and toggle.">
 <style>
 .viz-root{color-scheme:light;--surface-1:#fff;--surface-2:#f5f5f5;--text-primary:#191919;--text-secondary:#666;--grid:#e8e8e8;--axis:#bdbdbd;
---c0:#257de0;--c1:#f47230;--c2:#8a8a8a;--seq-lo:#eef5fd;--seq-hi:#0e3d7e;--seq2-lo:#fff1e8;--seq2-hi:#9a3a0a;--dot:#555}
+--c0:#e8641b;--c1:#257de0;--c2:#c2408f;--seq-lo:#eef5fd;--seq-hi:#0e3d7e;--seq2-lo:#fff1e8;--seq2-hi:#9a3a0a;--dot:#555}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#232323;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2e2e2e;--axis:#555;
---c0:#338ced;--c1:#e76624;--c2:#9a9a9a;--seq-lo:#1f2833;--seq-hi:#84b9f3;--seq2-lo:#2e231d;--seq2-hi:#f4a06f;--dot:#bbb}}
+--c0:#e76624;--c1:#338ced;--c2:#c2408f;--seq-lo:#1f2833;--seq-hi:#84b9f3;--seq2-lo:#2e231d;--seq2-hi:#f4a06f;--dot:#bbb}}
 :root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#232323;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#2e2e2e;--axis:#555;
---c0:#338ced;--c1:#e76624;--c2:#9a9a9a;--seq-lo:#1f2833;--seq-hi:#84b9f3;--seq2-lo:#2e231d;--seq2-hi:#f4a06f;--dot:#bbb}
+--c0:#e76624;--c1:#338ced;--c2:#c2408f;--seq-lo:#1f2833;--seq-hi:#84b9f3;--seq2-lo:#2e231d;--seq2-hi:#f4a06f;--dot:#bbb}
 *{box-sizing:border-box}body{margin:0}
 .viz-root{background:var(--surface-1);color:var(--text-primary);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;max-width:1120px;margin:0 auto}
 h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 2px}
@@ -35,95 +36,96 @@ svg text.lbl{fill:var(--text-primary);font-size:12px}
 .box{background:var(--surface-2);border-radius:8px;padding:12px 16px;margin:8px 0 6px;max-width:900px}
 .box h3{font-size:14px;margin:0 0 6px}.box ul{margin:0;padding-left:18px}.box li{margin:3px 0}
 .dyn{min-height:1.4em}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}@media(max-width:700px){.three{grid-template-columns:1fr}.viz-root{padding:16px}}
+.scroll{overflow-x:auto}.scroll>svg{min-width:640px}
+table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:4px 10px;text-align:right;border-bottom:1px solid var(--grid)}th:first-child,td:first-child{text-align:left}th{color:var(--text-secondary);font-weight:500}
+details{margin:8px 0}summary{cursor:pointer;color:var(--text-secondary);font-size:13px}
 </style></head><body><div class="viz-root">
-<h1>What separates the projection models</h1>
-<p class="sub">Team win projections from 9 sources, compared across all 30 teams, from Oct 27 (all 9 reporting) to <span id="asof"></span>. "Gap" is the average difference, in wins per team, between two sources' projections.</p>
+<h1>How the projection models relate</h1>
+<p class="sub">Team win projections from 11 sources across all 30 teams, Oct 27 to <span class="asof"></span>. "Gap" is the average difference, in wins per team, between two sources' projections.</p>
 <div class="hero" id="hero"></div>
-<div class="box"><h3>Main findings</h3><ul>
-<li><b>One thing separates the models: stretch.</b> Some sources push good and bad teams further from .500 than others do. That one difference explains most of what looked like separate clusters.</li>
-<li><b>Take stretch out and the models mostly agree on which teams are good.</b> TeamRankings and Opta become the closest pair. Vegas, CBS and Bball-Ref are the ones with genuinely different views of particular teams.</li>
-<li><b>The groupings are softer than they first looked.</b> Only TeamRankings + ESPN BPI and Opta + DARKO pair up on nearly every day. DNT, Bball-Ref and Vegas switch sides.</li>
-<li><b>DARKO is not independent, just slower.</b> It reacts to the same games as everyone else, often a day later than our daily snapshot.</li>
-<li><b>It is not yet clear which amount of stretch is right</b> (section 10). Measured from Oct 27, Opta and DARKO pulled too hard toward .500; measured from Nov 10, TeamRankings and ESPN BPI stretched too far. With only 12–19 games per team, the ranges are wide.</li>
-</ul></div>
+<div class="box"><h3>Main findings</h3><ul id="find"></ul></div>
 <div class="legend" id="leg"></div>
 
-<section class="card"><h2>1 · The key difference: stretch</h2>
-<p class="take dyn" id="t1"></p>
-<div id="slope"></div>
-<p class="cap">Slope of each source's team projections against the 9-source average, on the latest day. 1.0 = same spread as the average; above 1 = more extreme; below 1 = pulled toward .500. These groups are used throughout the page: <b>stretch group</b> = TeamRankings, ESPN BPI, Crafted, Vegas; <b>pull group</b> = Opta, DARKO, Bball-Ref, CBS; DNT is neutral.</p></section>
+<section class="card"><h2>1 · Who is close to whom</h2>
+<div class="seg" id="dseg"><button data-k="D" aria-pressed="true">Latest</button><button data-k="Dc" aria-pressed="false">Average since Dec 13</button><button data-k="R" aria-pressed="false">Latest, stretch removed</button></div>
+<p class="take dyn" id="t1"></p><div id="heat" class="scroll"></div>
+<p class="cap">Average gap in projected wins per team. Stronger color = closer. Boxes mark the markets and the model family. "Stretch removed" takes out how far each source pushes teams from .500 (section 3), leaving its view of particular teams. bayesRatings is only in the latest-day views: it has been recorded since Dec 24.</p></section>
 
-<section class="card"><h2>2 · Every team, every source</h2>
-<p class="take dyn" id="t2"></p>
-<div id="strip"></div>
-<p class="cap">Teams sorted by the 9-source average (black tick). Each row shows who drafted the team and whether they get skins for its wins (W) or losses (L). Within a group, marker shape tells the sources apart; hover a row for every value.</p></section>
+<section class="card"><h2>2 · A map of the sources</h2>
+<p class="take">Sources close together project similar win totals.</p>
+<div id="map" class="scroll"></div>
+<p class="cap">Multidimensional scaling of the latest gaps. The two axes capture <span id="varx"></span> of the variation, so some distances are distorted; the grid above has the exact gaps. The axes have no units or meaning.</p></section>
 
-<section class="card"><h2>3 · A map of the models</h2>
-<p class="take">Sources close together project similar win totals. The stretch group sits on one side and the pull group on the other. CBS is far from everyone, and Vegas is the furthest from the pull group.</p>
-<div id="map"></div>
-<p class="cap">Multidimensional scaling of the latest distance matrix: the 9 sources are placed so that distances on the page match their gaps in wins as closely as possible. The two axes capture <span id="varx"></span> of the variation, so some distances are distorted; the heatmap below has the exact gaps. The axes have no units or meaning.</p></section>
+<section class="card"><h2>3 · Stretch: how far each source pushes teams from .500</h2>
+<p class="take dyn" id="t3"></p><div id="slope" class="scroll"></div>
+<p class="cap">Slope of each source's team projections against the all-source average. 1.0 = same spread as the average; above 1 = more extreme; below 1 = pulled toward .500. Open marker = Oct 27, filled = latest day.</p></section>
 
-<section class="card"><h2>4 · How far apart each pair is</h2>
-<div class="seg" id="dseg"><button data-k="D_last" aria-pressed="true">Latest</button><button data-k="D_all" aria-pressed="false">Average since Oct 27</button><button data-k="D_res" aria-pressed="false">Latest, stretch removed</button></div>
-<p class="take dyn" id="t4"></p>
-<div id="heat"></div>
-<p class="cap">Average absolute gap in projected wins per team. Darker = closer. "Stretch removed" first fits each source to the 9-source average with its own intercept and slope, then compares what is left over: each source's view of particular teams.</p></section>
+<section class="card"><h2>4 · Markets vs models, team by team</h2>
+<p class="take dyn" id="t4"></p><div id="mvm" class="scroll"></div>
+<p class="cap">Average of Vegas and Kalshi minus the average of the other nine sources, latest day. Bars pointing right mean the markets expect more wins. Colored = the market view gives that team's owner more skins than the models do; gray = fewer.</p></section>
 
-<section class="card"><h2>5 · How stable are the groupings?</h2>
-<p class="take dyn" id="t5"></p>
-<div id="co"></div>
-<p class="cap">Every day since Oct 27, the 9 sources were grouped into 4 clusters by hierarchical clustering (average linkage) on that day's gaps. Each cell is the share of <span id="nd"></span> days on which the two sources landed in the same cluster.</p></section>
+<section class="card"><h2>5 · Vegas and Kalshi: one market or two?</h2>
+<p class="take dyn" id="t5"></p><div id="vk" class="scroll"></div>
+<p class="cap">Average gap per team. Before Dec 13 the page's Vegas number was blended with a stale feed (Action Network). Kalshi before Dec 27 is rebuilt from its public price history.</p></section>
 
-<section class="card"><h2>6 · Who moves together</h2>
-<div class="seg" id="cseg"><button data-k="C7" aria-pressed="true">Weekly changes</button><button data-k="C" aria-pressed="false">Daily changes</button></div>
-<p class="take dyn" id="t6"></p>
-<div id="corr"></div>
-<p class="take" style="margin-top:16px"><b>Same-day vs next-day reaction.</b> Each source's daily change, correlated with the other sources' average change on the same day (filled dot) and on the day before (open dot). DARKO's next-day correlation is as strong as its same-day one: it reacts to the same games, but later than our snapshot catches.</p>
-<div id="lag"></div>
-<p class="cap">Correlations use each team's change in projected wins across all teams and days. Weekly changes (7-day differences) are not affected by when in the day each source updates.</p></section>
+<section class="card"><h2>6 · Every team, every source</h2>
+<p class="take dyn" id="t6"></p><div id="strip" class="scroll"></div>
+<p class="cap">Teams sorted by the all-source average (black tick). Each row shows who drafted the team and whether they get skins for its wins (W) or losses (L). Hover a row for every value.</p></section>
 
-<section class="card"><h2>7 · Are the sources converging?</h2>
-<p class="take dyn" id="t7"></p>
-<div id="conv"></div>
-<p class="cap">Average gap in wins per team between pairs of sources, per day. Only days with all 9 sources reporting. The bump on Dec 5–7 is Opta&rsquo;s likely feed glitch.</p></section>
+<section class="card"><h2>7 · How stable are the groups?</h2>
+<div class="seg" id="sseg"><button data-k="coc" aria-pressed="true">Since Dec 13</button><button data-k="co" aria-pressed="false">Since Oct 27</button></div>
+<p class="take dyn" id="t7"></p><div id="co" class="scroll"></div>
+<p class="cap">Each day the 10 sources with a history were sorted into 4 clusters by their gaps (average linkage). Each cell is the share of days the two landed in the same cluster.</p></section>
 
-<section class="card"><h2>8 · What each group projects for each player</h2>
-<p class="take dyn" id="t8"></p>
-<div id="pl"></div>
-<p class="cap">Projected end-of-season skins: each group's average, and the average of all 9 sources. All three panels share the same y-axis. Opta&rsquo;s drop on Dec 5–7 (likely a feed glitch) pulls the orange line down on those days.</p></section>
+<section class="card"><h2>8 · Who moves together</h2>
+<div class="seg" id="cseg"><button data-k="C7" aria-pressed="true">Weekly changes since Dec 13</button><button data-k="C7a" aria-pressed="false">Since Oct 27</button></div>
+<p class="take dyn" id="t8"></p><div id="corr" class="scroll"></div>
+<p class="take dyn" id="t8b" style="margin-top:16px"></p><div id="lag" class="scroll"></div>
+<p class="cap">Top: correlation of 7-day changes in projected wins. Bottom: each source's daily change since Dec 13 against the other sources' average change on the same day (filled) and the day before (open). Kalshi's history uses midnight Eastern quotes, before late West Coast games finish, which adds to its next-day figure.</p></section>
 
-<section class="card"><h2>9 · Why Eristeo's sources disagree the most</h2>
-<p class="take dyn" id="t9"></p>
-<div id="why"></div>
-<p class="cap">Each dot is one team. x = how many wins from .500 the 9-source average projects, counted in the drafting player's favor (good teams picked for W, bad teams picked for L). y = stretch-group average minus pull-group average, in skins for that player. Totals per player are in each panel's title.</p></section>
+<section class="card"><h2>9 · Are the sources converging?</h2>
+<p class="take dyn" id="t9"></p><div id="conv" class="scroll"></div>
+<p class="cap">Average gap per team. Markets here are Kalshi alone, because Vegas is unreliable before Dec 13. The Dec 5–7 bump is likely an Opta feed glitch.</p></section>
 
-<section class="card"><h2>10 · Which stretch has been right so far?</h2>
-<div class="seg" id="kseg"><button data-k="2026-10-27" aria-pressed="true">Projections from Oct 27</button><button data-k="2026-11-10" aria-pressed="false">From Nov 10</button></div>
-<p class="take dyn" id="t10"></p>
-<div id="cal"></div>
-<p class="cap">For each source, each team's projected win rate for its remaining games as of the start date, compared with its actual win rate in the games played since. The slope of actual on projected: 1.0 = the source's stretch matched what happened; above 1 = teams spread further from .500 than it projected, so it should have stretched more; below 1 = it should have pulled more. The bar is a 90% range from resampling the 30 teams. On the right: average miss in wins per team over those games.</p></section>
+<section class="card"><h2>10 · What each group projects for each player</h2>
+<p class="take dyn" id="t10"></p><div id="pl" class="three"></div>
+<p class="cap">Projected final skins by group; same scale in all three panels. The lines use Kalshi for the markets and leave out bayesRatings.</p>
+<details><summary>Table: every source, latest day</summary><div class="scroll" id="ptab"></div></details></section>
 
-<section class="card"><h2>Caveats</h2>
-<ul class="cap" style="font-size:13px;max-width:900px">
-<li>One snapshot per day. Sources update at different hours, so same-day comparisons partly reflect timing; weekly figures are more reliable.</li>
-<li>Calibration rests on about 12–19 games per team, so the 90% ranges overlap for every source and the answer changes with the start date. Rerun it later in the season.</li>
-<li>Opta's numbers on Dec 5–7 look like a feed glitch and are left in as recorded.</li>
-<li>Groups are defined by the stretch slope on the latest day. DNT (slope 1.00) is neutral, and Bball-Ref and CBS sit only slightly below 1.</li>
-</ul></section>
+<section class="card"><h2>11 · Who has been right so far?</h2>
+<div class="seg" id="kseg"></div>
+<p class="take dyn" id="t11"></p><div id="cal" class="scroll"></div>
+<p class="cap">Each source's projections on the start date, graded on the games played since. Bars: average miss in wins per team; solid = cannot be told apart from the best source, faded = behind it in 95% of resamples of the 30 teams. The best source is picked after the fact, which flatters it, most of all over short windows. Slope: 1.0 = its stretch matched results, below 1 = it pushed teams too far from .500, above 1 = not far enough. Vegas is graded only from Dec 13.</p></section>
 
+<section class="card"><h2>12 · How much independent information is there?</h2>
+<p class="take dyn" id="t12"></p><div id="err" class="scroll"></div>
+<p class="cap">Correlation between two sources' misses, team by team, for projections made Oct 27 and graded on games since. 1.0 = wrong about the same teams in the same direction by proportional amounts.</p></section>
+
+<section class="card"><h2>What changed from the Dec 10 version</h2><ul style="max-width:900px;padding-left:18px">
+<li><b>A correction.</b> That version said stretch "explains most" of what separates the sources. It does not: on Dec 10 it accounted for about 16% of the disagreement, and never more than <span id="shmax"></span> on any day this season.</li>
+<li><b>New sources.</b> Kalshi and bayesRatings are included, and the groups were redrawn from the gaps instead of from stretch.</li>
+<li><b>Vegas.</b> The old version treated it as reliable throughout. Its pre-Dec 13 history was distorted by a stale feed, so it is now left out of that period wherever possible.</li></ul></section>
+
+<section class="card"><h2>Caveats</h2><ul class="cap" style="font-size:13px;max-width:900px">
+<li>One snapshot per day. Sources update at different hours, so daily comparisons partly reflect timing; weekly ones are more reliable.</li>
+<li>Accuracy rests on at most <span id="gmax"></span> games per team from one season. The start dates overlap, so they are not separate tests.</li>
+<li>Rebuilt Kalshi values differ from the ones the page recorded by 0.2–0.35 wins per team on the two days that have both.</li>
+<li>Group names describe the latest grouping, not how the sources are built. Some may share inputs; the gaps alone cannot show that.</li>
+<li>In views that go back before Dec 13, the Vegas row still contains the stale feed, which mattered most from about Nov 22.</li></ul></section>
 <div class="tip" id="tip"></div></div>
 <script>
 const D=__DATA__;
 const ns="http://www.w3.org/2000/svg";
 const el=(t,a={},p)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
 const txt=(p,x,y,s,a={})=>{const t=el("text",{x,y,...a},p);t.textContent=s;return t};
-const CLN=["Stretch group","Pull group","Neutral"],CLC=["var(--c0)","var(--c1)","var(--c2)"];
-const O=D.order,N=D.names,CL=D.cl,I=s=>O.indexOf(s);
+const CLN=["Markets","Model family","Own view"],CLC=["var(--c0)","var(--c1)","var(--c2)"];
+const O=D.A,TT=D.T,N=D.names,CL=D.cl,I=s=>O.indexOf(s),J=s=>TT.indexOf(s);
 const shapeIdx={};[0,1,2].forEach(c=>O.filter(s=>CL[s]===c).forEach((s,i)=>shapeIdx[s]=i));
 const fmtD=s=>new Date(s+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
 const f1=v=>v.toFixed(1),f2=v=>v.toFixed(2),sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1);
 const set=(id,h)=>document.getElementById(id).innerHTML=h;
-set("asof",fmtD(D.latest));set("nd",D.ndays);
+document.querySelectorAll(".asof").forEach(e=>e.textContent=fmtD(D.latest));
 const tip=document.getElementById("tip");
 const showTip=(ev,h)=>{tip.innerHTML=h;tip.style.display="block";const w=tip.offsetWidth,hh=tip.offsetHeight;let x=ev.clientX+14,y=ev.clientY+12;if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+hh>innerHeight-8)y=innerHeight-hh-8;tip.style.left=x+"px";tip.style.top=y+"px"};
 const hideTip=()=>tip.style.display="none";
@@ -132,113 +134,25 @@ function mark(p,s,x,y,r=5.5,extra={}){const c=CLC[CL[s]],i=shapeIdx[s],a={fill:c
  if(i===0)return el("circle",{cx:x,cy:y,r,...a},p);
  if(i===1)return el("rect",{x:x-r*.85,y:y-r*.85,width:r*1.7,height:r*1.7,rx:1.5,...a},p);
  if(i===2)return el("path",{d:`M${x} ${y-r*1.1}L${x+r} ${y+r*.75}L${x-r} ${y+r*.75}Z`,...a},p);
+ if(i===4)return el("path",{d:`M${x} ${y+r*1.1}L${x+r} ${y-r*.75}L${x-r} ${y-r*.75}Z`,...a},p);
+ if(i===5){const q=r*.38,R=r*1.1;return el("path",{d:`M${x-q} ${y-R}H${x+q}V${y-q}H${x+R}V${y+q}H${x+q}V${y+R}H${x-q}V${y+q}H${x-R}V${y-q}H${x-q}Z`,...a},p)}
  return el("path",{d:`M${x} ${y-r*1.15}L${x+r*1.05} ${y}L${x} ${y+r*1.15}L${x-r*1.05} ${y}Z`,...a},p)}
-const pairs=M=>{const out=[];O.forEach((a,i)=>O.forEach((b,j)=>{if(j>i)out.push([M[i][j],a,b])}));return out.sort((p,q)=>p[0]-q[0])};
-// legend
-const lg=document.getElementById("leg");
-[0,1,2].forEach(c=>{const sp=document.createElement("span");const sv=el("svg",{width:12,height:12,style:"width:12px"});el("circle",{cx:6,cy:6,r:5.5,fill:CLC[c]},sv);sp.appendChild(sv);sp.append(CLN[c]+": "+O.filter(s=>CL[s]===c).map(s=>N[s]).join(", "));lg.appendChild(sp)});
-// hero
-const last=D.ot[D.ot.length-1],first=D.ot[0],pL=pairs(D.D_last),pR=pairs(D.D_res);
-const pg=Object.fromEntries(Object.entries(D.pl).map(([p,v])=>[p,v.c0[v.c0.length-1]-v.c1[v.c1.length-1]]));
-set("hero",[
- ["Avg gap between sources",f1(last.all)+" wins",`per team · was ${f1(first.all)} on Oct 27`],
- ["Most divergent pair",`${N[pL.at(-1)[1]]} – ${N[pL.at(-1)[2]]}`,`${f1(pL.at(-1)[0])} wins per team apart`],
- ["Closest once stretch is removed",`${N[pR[0][1]]} – ${N[pR[0][2]]}`,`${f2(pR[0][0])} wins apart (${f2(D.D_last[I(pR[0][1])][I(pR[0][2])])} with stretch)`],
- ["Stretch-vs-pull gap, Eristeo",`${pg.Eristeo.toFixed(0)} skins`,`Adam ${pg.Adam.toFixed(0)} · Brian ${pg.Brian.toFixed(0)}`]
-].map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join(""));
-
-// 1 slope
-(()=>{const sl=D.slope;set("t1",`No source runs high or low across the whole league; they differ in how far they push teams from .500. For a team the 9 sources on average put 10 wins above average, <b>TeamRankings projects ${sg(10*sl.tr)}</b> and <b>ESPN BPI ${sg(10*sl.espn)}</b>, while <b>Opta projects ${sg(10*sl.opta)}</b> and <b>DARKO ${sg(10*sl.darko)}</b>. The same holds at the bottom: the pull group sees bad teams as less bad.`);
- const W=760,rh=30,ml=110,mr=40,mt=24,ord=[...O].sort((a,b)=>sl[b]-sl[a]),H=mt+ord.length*rh+30;
- const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("slope"));
- const lo=.85,hi=1.15,X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr);
- [.85,.9,.95,1,1.05,1.1,1.15].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:mt-8,y2:H-24,stroke:v===1?"var(--axis)":"var(--grid)","stroke-width":v===1?1.5:1},svg);txt(svg,X(v),H-8,v.toFixed(2),{"text-anchor":"middle"})});
- txt(svg,X(.86),mt-10,"← pulls toward .500");txt(svg,X(1.14),mt-10,"stretches extremes →",{"text-anchor":"end"});
- ord.forEach((s,i)=>{const y=mt+i*rh+rh/2;txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
-  el("line",{x1:X(1),x2:X(sl[s]),y1:y,y2:y,stroke:CLC[CL[s]],"stroke-width":2,"stroke-linecap":"round"},svg);
-  mark(svg,s,X(sl[s]),y,7);txt(svg,X(sl[s])+(sl[s]>=1?12:-12),y+4,f2(sl[s]),{"text-anchor":sl[s]>=1?"start":"end",style:"fill:var(--text-primary);font-size:12px"});
-  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b>: slope ${f2(sl[s])}<br><span class="m">a team 10 wins above average → ${sg(10*sl[s])} in ${N[s]}</span>`)});
-})();
-
-// 2 strip
-(()=>{const T=D.teams,okc=T.find(t=>t.abbr==="OKC");const vs=O.map(s=>[okc.v[s],s]).sort((a,b)=>b[0]-a[0]);
- set("t2",`Read across a row to see the disagreement on one team. At the top and bottom of the list the groups separate, with <b>blue markers further from .500 and orange markers closer to it</b>. Oklahoma City is the widest case: ${N[vs[0][1]]} says ${f1(vs[0][0])} wins, ${N[vs.at(-1)[1]]} ${f1(vs.at(-1)[0])}.`);
- const W=1000,rh=22,ml=250,mr=20,mt=50,H=mt+T.length*rh+28;
- const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("strip"));
- let lo=99,hi=0;T.forEach(t=>O.forEach(s=>{lo=Math.min(lo,t.v[s]);hi=Math.max(hi,t.v[s])}));lo=Math.floor(lo/5)*5;hi=Math.ceil(hi/5)*5;
- const X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr);
- for(let v=lo;v<=hi;v+=5){el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:"var(--grid)"},svg);txt(svg,X(v),H-6,v,{"text-anchor":"middle"});txt(svg,X(v),mt-12,v,{"text-anchor":"middle"})}
- el("line",{x1:X(41),x2:X(41),y1:mt-6,y2:H-22,stroke:"var(--axis)","stroke-width":1.5,"stroke-dasharray":"3 3"},svg);
- T.forEach((t,i)=>{const y=mt+i*rh+rh/2;if(i%2===0)el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"var(--surface-2)","fill-opacity":.6},svg);
-  txt(svg,8,y+4,t.team,{class:"lbl"});txt(svg,ml-12,y+4,`${t.player} · ${t.pick}`,{"text-anchor":"end"});
-  const v=O.map(s=>t.v[s]);el("line",{x1:X(Math.min(...v)),x2:X(Math.max(...v)),y1:y,y2:y,stroke:"var(--axis)","stroke-width":1.5},svg);
-  [2,1,0].forEach(c=>O.filter(s=>CL[s]===c).forEach(s=>mark(svg,s,X(t.v[s]),y,4.6,{"stroke-width":1})));
-  el("line",{x1:X(t.cons),x2:X(t.cons),y1:y-8,y2:y+8,stroke:"var(--text-primary)","stroke-width":2},svg);
-  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${t.team}</b> <span class="m">${t.wins}-${t.losses} · ${t.player} (${t.pick})</span><br>`+[...O].sort((a,b)=>t.v[b]-t.v[a]).map(s=>`<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CLC[CL[s]]}"></span> ${N[s]} <b>${f1(t.v[s])}</b>`).join("<br>")+`<br><span class="m">9-source avg ${f1(t.cons)}</span>`)});
- const k=el("g",{},svg);let kx=ml;O.forEach(s=>{mark(k,s,kx+5,8,4.6);txt(k,kx+13,12,N[s]);kx+=N[s].length*6.4+30});txt(k,8,12,"Wins projected →");
- txt(svg,X(41)+4,H-26,".500",{});
-})();
-
-// 3 map
-(()=>{const W=1000,H=520,m=40,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Map of models"},document.getElementById("map"));
- const xs=D.xy.map(p=>p[0]),ys=D.xy.map(p=>p[1]);const span=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*1.15;
- const cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2,sc=Math.min(W-2*m,H-2*m)/span;
- const X=v=>W/2+(v-cx)*sc,Y=v=>H/2-(v-cy)*sc;
- el("line",{x1:20,x2:20+sc,y1:H-14,y2:H-14,stroke:"var(--text-secondary)","stroke-width":2},svg);txt(svg,20+sc+6,H-10,"1 win per team");
- const pa=pL.at(-1),a=I(pa[1]),b=I(pa[2]);el("line",{x1:X(D.xy[a][0]),y1:Y(D.xy[a][1]),x2:X(D.xy[b][0]),y2:Y(D.xy[b][1]),stroke:"var(--axis)","stroke-dasharray":"2 4"},svg);
- txt(svg,X(D.xy[a][0])*.5+X(D.xy[b][0])*.5,Y(D.xy[a][1])*.5+Y(D.xy[b][1])*.5+18,`most divergent: ${f1(pa[0])}`,{"text-anchor":"middle"});
- // place labels: right by default, flip to avoid other markers
- const P=O.map((s,i)=>[X(D.xy[i][0]),Y(D.xy[i][1])]);
- O.forEach((s,i)=>{const [x,y]=P[i];const g=el("g",{},svg);mark(g,s,x,y,8);
-  const w=N[s].length*7.2;const cand=[[13,4,"start"],[-13,4,"end"],[0,-14,"middle"],[0,22,"middle"]];
-  let best=cand[0],bs=-1;cand.forEach(c=>{const lx=c[2]==="start"?x+c[0]:c[2]==="end"?x+c[0]-w:x-w/2,ly=y+c[1]-10;let mind=1e9;P.forEach((p,j)=>{if(j===i)return;const dx=Math.max(lx-p[0],0,p[0]-(lx+w)),dy=Math.max(ly-p[1],0,p[1]-(ly+12));mind=Math.min(mind,Math.hypot(dx,dy))});if(mind>bs){bs=mind;best=c}});
-  txt(g,x+best[0],y+best[1],N[s],{class:"lbl","text-anchor":best[2]});
-  hov(g,()=>{const ds=O.map((t,j)=>[t,D.D_last[i][j]]).filter(([t])=>t!==s).sort((p,q)=>p[1]-q[1]);return `<b>${N[s]}</b> <span class="m">${CLN[CL[s]]}</span><br>Closest: ${N[ds[0][0]]} (${f1(ds[0][1])})<br>Furthest: ${N[ds.at(-1)[0]]} (${f1(ds.at(-1)[1])})`})});
- set("varx",Math.round((D.var[0]+D.var[1])*100)+"%");
-})();
-
+const pairs=(M,S=O)=>{const out=[];S.forEach((a,i)=>S.forEach((b,j)=>{if(j>i)out.push([M[i][j],a,b])}));return out.sort((p,q)=>p[0]-q[0])};
 // heatmap
-function heat(host,M,opt){host.innerHTML="";const n=O.length,cs=52,ml=96,mt=92,W=ml+n*cs+10,H=mt+n*cs+10;
+function heat(host,M,opt){host.innerHTML="";const S=opt.S||O,n=S.length,cs=52,ml=96,mt=92,W=ml+n*cs+10,H=mt+n*cs+10;
  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,style:`max-width:${W}px`,role:"img"},host);
  const vals=[];M.forEach((r,i)=>r.forEach((v,j)=>{if(i!==j)vals.push(v)}));const lo=opt.lo0??Math.min(...vals),hi=opt.hi0??Math.max(...vals);
  const t=v=>Math.max(0,Math.min(1,opt.closeDark?(hi-v)/(hi-lo):(v-lo)/(hi-lo)));
- O.forEach((s,i)=>{txt(svg,ml-8,mt+i*cs+cs/2+4,N[s],{"text-anchor":"end",class:"lbl"});txt(svg,0,0,N[s],{class:"lbl",transform:`translate(${ml+i*cs+cs/2+4},${mt-8}) rotate(-50)`});
+ S.forEach((s,i)=>{txt(svg,ml-8,mt+i*cs+cs/2+4,N[s],{"text-anchor":"end",class:"lbl"});txt(svg,0,0,N[s],{class:"lbl",transform:`translate(${ml+i*cs+cs/2+4},${mt-8}) rotate(-50)`});
   el("rect",{x:ml-6,y:mt+i*cs+4,width:3,height:cs-8,rx:1.5,fill:CLC[CL[s]]},svg);el("rect",{x:ml+i*cs+4,y:mt-5,width:cs-8,height:3,rx:1.5,fill:CLC[CL[s]]},svg)});
  M.forEach((r,i)=>r.forEach((v,j)=>{const x=ml+j*cs,y=mt+i*cs;
   if(i===j){el("rect",{x:x+1,y:y+1,width:cs-2,height:cs-2,fill:"var(--surface-2)",rx:3},svg);return}
   const k=t(v),c=`color-mix(in oklab, ${opt.hi} ${Math.round(k*100)}%, ${opt.lo})`;
   const rc=el("rect",{x:x+1,y:y+1,width:cs-2,height:cs-2,rx:3,fill:c},svg);
-  txt(svg,x+cs/2,y+cs/2+4,opt.f(v),{"text-anchor":"middle",style:`fill:${k>.55?"#fff":"var(--text-primary)"};font-size:12px;font-variant-numeric:tabular-nums`,"pointer-events":"none"});
-  hov(rc,()=>`<b>${N[O[i]]} – ${N[O[j]]}</b><br>${opt.lbl}: ${opt.f(v)}`)}));
- let st=0;[0,2,1].forEach(c=>{const k=O.filter(s=>CL[s]===c).length;if(c<2)el("rect",{x:ml+st*cs,y:mt+st*cs,width:k*cs,height:k*cs,fill:"none",stroke:"var(--text-primary)","stroke-width":1.5,rx:4},svg);st+=k});
+  txt(svg,x+cs/2,y+cs/2+4,opt.f(v),{"text-anchor":"middle",style:`fill:${k>.55?"var(--surface-1)":"var(--text-primary)"};font-size:12px;font-variant-numeric:tabular-nums`,"pointer-events":"none"});
+  hov(rc,()=>`<b>${N[S[i]]} – ${N[S[j]]}</b><br>${opt.lbl}: ${opt.f(v)}`)}));
+ let st=0;[0,1,2].forEach(c=>{const k=S.filter(s=>CL[s]===c).length;if(c<2)el("rect",{x:ml+st*cs,y:mt+st*cs,width:k*cs,height:k*cs,fill:"none",stroke:"var(--text-primary)","stroke-width":1.5,rx:4},svg);st+=k});
 }
-// 4 distance
-const HO={lo:"var(--seq-lo)",hi:"var(--seq-hi)",closeDark:true,f:f1,lbl:"avg gap (wins/team)"};
-const T4={D_last:()=>{const p=pairs(D.D_last);return `Closest: <b>${N[p[0][1]]}–${N[p[0][2]]} (${f1(p[0][0])})</b> and <b>${N[p[1][1]]}–${N[p[1][2]]} (${f1(p[1][0])})</b>. Furthest: <b>${N[p.at(-1)[1]]}–${N[p.at(-1)[2]]} (${f1(p.at(-1)[0])})</b>. The blocks along the diagonal are the two groups.`},
- D_all:()=>{const p=pairs(D.D_all);return `Averaged over every day since Oct 27, the furthest pair is still <b>${N[p.at(-1)[1]]}–${N[p.at(-1)[2]]} (${f1(p.at(-1)[0])})</b>. Gaps were bigger early on, while Bball-Ref was still far below everyone.`},
- D_res:()=>{const p=pairs(D.D_res);const out=s=>(D.D_res[I(s)].reduce((a,b)=>a+b,0)/8);const o=[...O].sort((a,b)=>out(b)-out(a));return `With stretch removed, the blocks mostly disappear: <b>${N[p[0][1]]} and ${N[p[0][2]]}</b> become the closest pair (${f2(p[0][0])}). What remains are genuinely different views of particular teams, and those come mostly from <b>${N[o[0]]}, ${N[o[1]]} and ${N[o[2]]}</b> (average gap to the others ${f1(out(o[0]))}, ${f1(out(o[1]))}, ${f1(out(o[2]))}).`}};
-const dh=document.getElementById("heat");
-const drawD=k=>{heat(dh,D[k],{...HO,lo0:0.6,hi0:4});set("t4",T4[k]())};drawD("D_last");
-document.getElementById("dseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#dseg button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawD(b.dataset.k)});
-// 5 co-clustering
-(()=>{const c=D.co;set("t5",`Only two pairs land in the same cluster on nearly every day: <b>TeamRankings + ESPN BPI (${Math.round(100*c[I("tr")][I("espn")])}%)</b> and <b>Opta + DARKO (${Math.round(100*c[I("opta")][I("darko")])}%)</b>. Crafted usually joins TeamRankings (${Math.round(100*c[I("tr")][I("crafted")])}%). The rest float: <b>DNT</b> sides with Opta/DARKO ${Math.round(100*c[I("dnt")][I("darko")])}% of days, <b>Bball-Ref</b> only ${Math.round(100*c[I("br")][I("darko")])}%, <b>Vegas</b> with TeamRankings ${Math.round(100*c[I("vegas")][I("tr")])}%, and <b>CBS</b> never joins anyone.`);
- heat(document.getElementById("co"),c,{lo:"var(--seq-lo)",hi:"var(--seq-hi)",closeDark:false,lo0:0,hi0:1,f:v=>Math.round(v*100)+"%",lbl:"days in the same cluster"})})();
-// 6 corr
-const TC={C7:()=>{const c=D.C7;return `Over a week, every source moves with the others (correlations 0.55–0.96). <b>TeamRankings and ESPN BPI</b> are nearly identical (${f2(c[I("tr")][I("espn")])}). <b>Vegas</b> is the most independent (${f2(Math.min(...c[I("vegas")].filter((v,j)=>j!==I("vegas"))))}–${f2(Math.max(...c[I("vegas")].filter((v,j)=>j!==I("vegas"))))}), which fits a betting market that moves on more than last night's score.`},
- C:()=>{const c=D.C;return `Day to day, correlations look much weaker, especially for <b>DARKO (${f2(Math.min(...c[I("darko")].filter((v,j)=>j!==I("darko"))))}–${f2(Math.max(...c[I("darko")].filter((v,j)=>j!==I("darko"))))})</b>. But that is mostly timing: compare the weekly view, and the lag chart below.`}};
-const drawC=k=>{heat(document.getElementById("corr"),D[k],{lo:"var(--seq2-lo)",hi:"var(--seq2-hi)",closeDark:false,lo0:0.2,hi0:1,f:f2,lbl:k==="C7"?"correlation of weekly changes":"correlation of daily changes"});set("t6",TC[k]())};drawC("C7");
-document.getElementById("cseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#cseg button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawC(b.dataset.k)});
-(()=>{const W=760,rh=28,ml=110,mr=40,mt=26,ord=[...O].sort((a,b)=>D.lag[b][0]-D.lag[a][0]),H=mt+ord.length*rh+28;
- const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("lag"));const X=v=>ml+v*(W-ml-mr);
- [0,.2,.4,.6,.8,1].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:"var(--grid)"},svg);txt(svg,X(v),H-6,v.toFixed(1),{"text-anchor":"middle"})});
- const kg=el("g",{},svg);el("circle",{cx:ml+4,cy:10,r:5,fill:"var(--text-primary)"},kg);txt(kg,ml+14,14,"same day");el("circle",{cx:ml+90,cy:10,r:5,fill:"var(--surface-1)",stroke:"var(--text-primary)","stroke-width":1.5},kg);txt(kg,ml+100,14,"one day later");
- ord.forEach((s,i)=>{const y=mt+i*rh+rh/2,[a,b]=D.lag[s];txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
-  el("line",{x1:X(b),x2:X(a),y1:y,y2:y,stroke:CLC[CL[s]],"stroke-width":2},svg);
-  el("circle",{cx:X(a),cy:y,r:6,fill:CLC[CL[s]],stroke:"var(--surface-1)","stroke-width":1.5},svg);
-  el("circle",{cx:X(b),cy:y,r:6,fill:"var(--surface-1)",stroke:CLC[CL[s]],"stroke-width":2},svg);
-  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b><br>same day ${f2(a)} · one day later ${f2(b)}`)});
-})();
-
 // line helper
 function lines(host,dates,ser,opt){const W=opt.W||980,H=opt.H||300,ml=44,mr=opt.mr||130,mt=14,mb=26;const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},host);
  const n=dates.length,X=i=>ml+i/(n-1)*(W-ml-mr);let vs=[];ser.forEach(s=>s.v.forEach(v=>v!=null&&vs.push(v)));
@@ -246,6 +160,7 @@ function lines(host,dates,ser,opt){const W=opt.W||980,H=opt.H||300,ml=44,mr=opt.
  const Y=v=>mt+(hi-v)/(hi-lo)*(H-mt-mb);
  for(let v=lo;v<=hi+1e-9;v+=opt.step){el("line",{x1:ml,x2:W-mr,y1:Y(v),y2:Y(v),stroke:"var(--grid)"},svg);txt(svg,ml-6,Y(v)+4,+v.toFixed(1),{"text-anchor":"end"})}
  let mon=0;dates.forEach((d,i)=>{if(new Date(d+"T12:00:00").getDay()===1&&(W>=600||mon++%2===0))txt(svg,X(i),H-8,fmtD(d),{"text-anchor":"middle"})});
+ if(opt.mark!=null&&dates.indexOf(opt.mark)>=0){const x=X(dates.indexOf(opt.mark));el("line",{x1:x,x2:x,y1:mt,y2:H-mb,stroke:"var(--axis)","stroke-dasharray":"4 3"},svg);txt(svg,x-6,mt+10,opt.markT,{"text-anchor":"end"})}
  const ends=[];ser.forEach(s=>{let d="";s.v.forEach((v,i)=>{if(v!=null)d+=(d?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)});
   el("path",{d,fill:"none",stroke:s.c,"stroke-width":s.w||2,"stroke-dasharray":s.dash||"","stroke-linejoin":"round","stroke-linecap":"round"},svg);ends.push({n:s.n,y:Y(s.v[n-1]),v:s.v[n-1]})});
  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<14)ends[i].y=ends[i-1].y+14;
@@ -256,62 +171,130 @@ function lines(host,dates,ser,opt){const W=opt.W||980,H=opt.H||300,ml=44,mr=opt.
   showTip(ev,`<b>${opt.title?opt.title+" · ":""}${fmtD(dates[i])}</b><br>`+ser.map(s=>`<svg width="14" height="8" style="width:14px;display:inline"><line x1="1" x2="13" y1="4" y2="4" stroke="${s.c}" stroke-width="2.5" ${s.dash?`stroke-dasharray="3 2"`:""}/></svg> ${s.n} <b>${s.v[i]==null?"–":opt.f(s.v[i])}</b>`).join("<br>")+(opt.extra?opt.extra(i):""))});
  hb.addEventListener("mouseleave",()=>{hideTip();xh.setAttribute("visibility","hidden")});}
 
-// 7 convergence
-set("t7",`Yes. The average gap between all sources fell from <b>${f1(first.all)} to ${f1(last.all)}</b> wins per team. The pull group tightened the most (${f1(first.w1)} → ${f1(last.w1)}), largely because Bball-Ref caught up. The gap <i>between</i> the two groups (${f1(first.b)} → ${f1(last.b)}) is still larger than the gap within either one, but not by much now. The most divergent pair, Vegas and Bball-Ref, has halved (${f1(first.vb)} → ${f1(last.vb)}).`);
-lines(document.getElementById("conv"),D.ot.map(o=>o.d),[
- {n:"Within stretch group",c:"var(--c0)",v:D.ot.map(o=>o.w0)},
- {n:"Within pull group",c:"var(--c1)",v:D.ot.map(o=>o.w1)},
- {n:"Between the groups",c:"var(--text-primary)",w:3,v:D.ot.map(o=>o.b)},
- {n:"All sources",c:"var(--text-secondary)",dash:"5 4",v:D.ot.map(o=>o.all)},
- {n:"Vegas – Bball-Ref",c:"var(--c2)",dash:"2 3",v:D.ot.map(o=>o.vb)}],{step:1,lo:0,f:f1,mr:190});
 
-// 8 players: shared y
-(()=>{const P=D.pl,vals=[];Object.values(P).forEach(v=>["c0","c1","c2"].forEach(k=>v[k].forEach(x=>x!=null&&vals.push(x))));
- const lo=Math.floor(Math.min(...vals)/20)*20,hi=Math.ceil(Math.max(...vals)/20)*20;
- const g=Object.fromEntries(Object.entries(P).map(([p,v])=>[p,v.c0.at(-1)-v.c1.at(-1)]));
- set("t8",`On the same scale, the players' order matches in every group, and Eristeo's lead is clear in all of them. What changes is the margin: the stretch group projects <b>${Math.min(...Object.values(g)).toFixed(0)}–${Math.max(...Object.values(g)).toFixed(0)} more skins</b> per player than the pull group, and most for Eristeo (${g.Eristeo.toFixed(0)}).`);
- const host=document.getElementById("pl");host.className="grid2";host.style.gridTemplateColumns="repeat(3,1fr)";
- ["Eristeo","Brian","Adam"].forEach(p=>{const v=P[p];const d=document.createElement("div");d.innerHTML=`<div style="font-weight:600;margin-bottom:2px">${p} <span style="color:var(--text-secondary);font-weight:400;font-size:12px">gap now ${g[p].toFixed(0)} skins</span></div>`;host.appendChild(d);
-  lines(d,v.d,[{n:"Stretch",c:"var(--c0)",w:2.5,v:v.c0},{n:"All 9",c:"var(--c2)",dash:"4 3",v:v.c2},{n:"Pull",c:"var(--c1)",w:2.5,v:v.c1}],{W:340,H:300,mr:84,step:20,lo,hi,f:x=>x.toFixed(0),title:p,extra:i=>`<br><span class="m">gap ${f1(v.c0[i]-v.c1[i])} · actual skins ${v.act[i]}</span>`})});
-})();
+const lg=document.getElementById("leg");
+[0,1,2].forEach(c=>{const sp=document.createElement("span"),sv=el("svg",{width:12,height:12,style:"width:12px"});el("circle",{cx:6,cy:6,r:5.5,fill:CLC[c]},sv);sp.appendChild(sv);sp.append(CLN[c]+": "+O.filter(s=>CL[s]===c).map(s=>N[s]).join(", "));lg.appendChild(sp)});
+const sum=a=>a.reduce((x,y)=>x+y,0),avg=a=>sum(a)/a.length,pct=v=>Math.round(v*100)+"%",G=c=>O.filter(s=>CL[s]===c);
+const gp=(X,Y,M=D.D)=>{const v=[];X.forEach(a=>Y.forEach(b=>{if(a!==b)v.push(M[I(a)][I(b)])}));return avg(v)};
+const ott=D.ot,last=ott.at(-1),first=ott[0],pL=pairs(D.D),P3=["Eristeo","Brian","Adam"];
+const eff=Object.fromEntries(P3.map(p=>[p,sum(D.teams.filter(t=>t.player===p).map(t=>t.eff))]));
+const vkE=avg(ott.filter(o=>o.d>="2026-10-30"&&o.d<="2026-11-20").map(o=>o.vk));
+const vk0=avg(ott.filter(o=>o.d>="2026-12-06"&&o.d<"2026-12-13").map(o=>o.vk)),vk1=avg(ott.filter(o=>o.d>="2026-12-13").map(o=>o.vk));
+const CK=Object.keys(D.cal),c0=D.cal[CK[0]],big=[...D.teams].sort((a,b)=>Math.abs(b.mk-b.md)-Math.abs(a.mk-a.md));
+const errAvg=avg(pairs(D.errc,D.errS).map(p=>p[0])),loner=O.map(s=>[avg(D.D[I(s)].filter((v,j)=>j!==I(s))),s]).sort((a,b)=>b[0]-a[0]);
+const sig=CK.filter(k=>D.cal[k].wlo>0);
+document.getElementById("shmax").textContent=pct(D.share_max);document.getElementById("gmax").textContent=Math.round(c0.g);
+set("hero",[["Closest pair",`${N[pL[0][1]]} – ${N[pL[0][2]]}`,`${f2(pL[0][0])} wins per team apart`],["Furthest apart",`${N[pL.at(-1)[1]]} – ${N[pL.at(-1)[2]]}`,`${f1(pL.at(-1)[0])} wins per team apart`],
+ ["Markets minus models, Eristeo",`${sg(eff.Eristeo)} skins`,`Adam ${sg(eff.Adam)} · Brian ${sg(eff.Brian)}`],["Average gap, all pairs",`${f1(D.gapall)} wins`,`10 sources: ${f1(first.all)} on Oct 27, ${f1(last.all)} now`]
+ ].map(([k,v,s])=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join(""));
+set("find",[
+ `<b>The sources fall into three groups:</b> two betting markets (Vegas, Kalshi), a family of six similar models (${G(1).map(s=>N[s]).join(", ")}), and three with their own view (ESPN BPI, D&T, CBS). ${N[loner[0][1]]} is the furthest from everyone.`,
+ `<b>The two new sources mostly echo ones already here.</b> Kalshi is ${f2(D.D[I("vegas")][I("kalshi")])} wins per team from Vegas. bayesRatings sits inside the model family (${f1(gp(["bayes"],G(1)))} wins from the others on average).`,
+ `<b>Markets and models disagree about specific teams.</b> Stretch (how far a source pushes teams from .500) explains only ${pct(D.share)} of the disagreement.`,
+ `<b>Nobody is clearly the most accurate yet.</b> Where Kalshi and the models disagreed, results leaned Kalshi's way from ${CK.filter(k=>D.cal[k].w>.5).length} of ${CK.length} start dates, but by more than chance from only ${sig.length}${sig.length?` (${sig.map(fmtD).join(", ")})`:""}.`,
+ `<b>There is less independent information than 11 sources suggests.</b> Their misses are ${f2(errAvg)} correlated on average, so they are mostly wrong about the same teams.`].map(x=>`<li>${x}</li>`).join(""));
 
-// 9 why
-(()=>{const C=D.contrib,tot=p=>C.filter(c=>c.player===p).reduce((a,c)=>[a[0]+c.lean,a[1]+c.gap],[0,0]);const te=tot("Eristeo"),tb=tot("Brian"),ta=tot("Adam");
- set("t9",`The gap between groups grows with how far a player's teams are projected from .500 <i>in that player's favor</i>. Eristeo's teams lean <b>${te[0].toFixed(0)} wins</b> his way, against ${ta[0].toFixed(0)} for Adam and ${tb[0].toFixed(0)} for Brian. So the stretch group gives him the most and the pull group takes away the most: a <b>${te[1].toFixed(0)}-skin</b> gap between groups, against ${ta[1].toFixed(0)} for Adam and ${tb[1].toFixed(0)} for Brian. Teams near .500 contribute almost nothing either way.`);
- const host=document.getElementById("why");host.className="grid2";host.style.gridTemplateColumns="repeat(3,1fr)";
- const xl=Math.min(...C.map(c=>c.lean)),xh=Math.max(...C.map(c=>c.lean)),yl=Math.min(...C.map(c=>c.gap)),yh=Math.max(...C.map(c=>c.gap));
- const lo=Math.floor(xl/5)*5,hi=Math.ceil(xh/5)*5,ylo=Math.floor(yl),yhi=Math.ceil(yh);
- ["Eristeo","Brian","Adam"].forEach(p=>{const cs=C.filter(c=>c.player===p),[tl,tg]=tot(p);
-  const d=document.createElement("div");d.innerHTML=`<div style="font-weight:600;margin-bottom:2px">${p} <span style="color:var(--text-secondary);font-weight:400;font-size:12px">lean ${tl.toFixed(0)} wins · gap ${f1(tg)} skins</span></div>`;host.appendChild(d);
-  const W=330,H=250,ml=34,mr=12,mt=10,mb=30,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},d);
-  const X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr),Y=v=>mt+(yhi-v)/(yhi-ylo)*(H-mt-mb);
-  for(let v=lo;v<=hi;v+=5){el("line",{x1:X(v),x2:X(v),y1:mt,y2:H-mb,stroke:v===0?"var(--axis)":"var(--grid)"},svg);if(v%10===0)txt(svg,X(v),H-mb+14,v>0?"+"+v:v,{"text-anchor":"middle"})}
-  for(let v=ylo;v<=yhi;v++){el("line",{x1:ml,x2:W-mr,y1:Y(v),y2:Y(v),stroke:v===0?"var(--axis)":"var(--grid)"},svg);if(v%2===0)txt(svg,ml-6,Y(v)+4,v,{"text-anchor":"end"})}
-  txt(svg,W-mr,H-4,"wins from .500 in player's favor →",{"text-anchor":"end"});
-  cs.forEach(c=>{const g=el("g",{},svg);el("circle",{cx:X(c.lean),cy:Y(c.gap),r:6,fill:"var(--dot)","fill-opacity":.75,stroke:"var(--surface-1)","stroke-width":1.5},g);
-   if(Math.abs(c.gap)>=3.2||Math.abs(c.lean)>=14)txt(g,X(c.lean)+(c.lean>hi-8?-8:8),Y(c.gap)-6,c.abbr,{"text-anchor":c.lean>hi-8?"end":"start",style:"fill:var(--text-primary);font-size:10px"});
-   hov(g,()=>`<b>${c.team}</b> <span class="m">${p} · ${c.pick}</span><br>Lean: ${sg(c.lean)} wins<br>Group gap: ${sg(c.gap)} skins`)});
- });
-})();
+// 1
+const HO={lo:"var(--seq-lo)",hi:"var(--seq-hi)",closeDark:true,f:f1,lbl:"avg gap (wins/team)"};
+const T1={D:()=>{const p=pL;return `Closest: <b>${p.slice(0,3).map(x=>`${N[x[1]]}–${N[x[2]]} (${f2(x[0])})`).join(", ")}</b>. Inside the model family the average gap is ${f1(gp(G(1),G(1)))} wins; from the markets to the family it is ${f1(gp(G(0),G(1)))}. The three "own view" sources are not a cluster: they are ${f1(gp(G(2),G(2)))} apart from each other, and ESPN BPI is closest to TeamRankings (${f1(D.D[I("espn")][I("tr")])}).`},
+ Dc:()=>{const p=pairs(D.Dc,TT);return `Since Dec 13 the order is much the same: <b>${N[p[0][1]]}–${N[p[0][2]]} (${f2(p[0][0])})</b> closest, <b>${N[p.at(-1)[1]]}–${N[p.at(-1)[2]]} (${f1(p.at(-1)[0])})</b> furthest.`},
+ R:()=>{const p=pairs(D.R);return `Removing stretch barely changes the picture: the average gap falls only from ${f1(D.gapall)} to ${f1(D.gapres)} wins and the groups remain. Closest is still <b>${N[p[0][1]]}–${N[p[0][2]]} (${f2(p[0][0])})</b>. The groups reflect views of particular teams, not boldness.`}};
+const drawD=k=>{heat(document.getElementById("heat"),D[k],{...HO,S:k==="Dc"?TT:O,lo0:.6,hi0:3.2});set("t1",T1[k]())};drawD("D");
+const seg=(id,fn)=>document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#"+id+" button").forEach(x=>x.setAttribute("aria-pressed",x===b));fn(b.dataset.k)});seg("dseg",drawD);
 
-// 10 calibration
-function drawCal(k){const host=document.getElementById("cal");host.innerHTML="";const c=D.cal[k],ord=[...O].sort((a,b)=>c[b].b-c[a].b);
- const avg=g=>{const m=O.filter(s=>CL[s]===g);return m.reduce((a,s)=>a+c[s].b,0)/m.length};const g0=Object.values(c)[0].g;
- const best=[...O].sort((a,b)=>c[a].mae-c[b].mae);
- const sc=(c.tr.b+c.espn.b)/2,pc=(c.opta.b+c.darko.b)/2,closer=Math.abs(sc-1)<Math.abs(pc-1)?"TeamRankings and ESPN BPI":"Opta and DARKO";
- set("t10",`Over the ~${Math.round(g0)} games per team since ${fmtD(k)}: <b>TeamRankings and ESPN BPI</b> have slopes of ${f2(c.tr.b)} and ${f2(c.espn.b)}${sc<0.9?" (they stretched too far)":sc>1.1?" (even they did not stretch enough)":" (about right)"}. <b>Opta and DARKO</b> have ${f2(c.opta.b)} and ${f2(c.darko.b)}${pc>1.1?" (they pulled too hard toward .500)":pc<0.9?" (even they did not pull enough)":" (about right)"}. In this window ${closer} come out closer to 1.0. Every 90% range is wide and includes 1.0, and <b>the two start dates point in opposite directions</b> (switch with the buttons above), so the question is open. Smallest average miss: <b>${N[best[0]]} (${f2(c[best[0]].mae)})</b>, ${N[best[1]]} (${f2(c[best[1]].mae)}); largest: ${N[best.at(-1)]} (${f2(c[best.at(-1)].mae)}).`);
- const W=980,rh=30,ml=110,mr=200,mt=26,H=mt+ord.length*rh+28,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},host);
- const lo=.2,hi=2,X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr);
- [.25,.5,.75,1,1.25,1.5,1.75,2].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:v===1?"var(--axis)":"var(--grid)","stroke-width":v===1?1.5:1},svg);txt(svg,X(v),H-6,v.toFixed(2),{"text-anchor":"middle"})});
- txt(svg,X(.25),mt-10,"← should have pulled more");txt(svg,X(1.98),mt-10,"should have stretched more →",{"text-anchor":"end"});
- txt(svg,W-mr+30,mt-10,"avg miss (wins)",{});
- const mmax=Math.max(...O.map(s=>c[s].mae)),mmin=Math.min(...O.map(s=>c[s].mae)),MX=v=>W-mr+30+(v-mmin*.9)/(mmax-mmin*.9)*(mr-80);
- ord.forEach((s,i)=>{const y=mt+i*rh+rh/2,v=c[s];txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
-  el("line",{x1:X(v.lo),x2:X(v.hi),y1:y,y2:y,stroke:CLC[CL[s]],"stroke-width":3,"stroke-opacity":.35,"stroke-linecap":"round"},svg);
-  mark(svg,s,X(v.b),y,7);txt(svg,X(v.hi)+8,y+4,f2(v.b),{style:"fill:var(--text-primary);font-size:12px"});
-  el("rect",{x:W-mr+30,y:y-6,width:Math.max(2,MX(v.mae)-(W-mr+30)),height:12,rx:2,fill:CLC[CL[s]],"fill-opacity":.8},svg);txt(svg,MX(v.mae)+6,y+4,f2(v.mae),{style:"fill:var(--text-primary);font-size:12px"});
-  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b><br>slope ${f2(v.b)} (90% range ${f2(v.lo)}–${f2(v.hi)})<br>avg miss ${f2(v.mae)} wins per team over ~${Math.round(v.g)} games`)});
-}
-drawCal("2026-10-27");
-document.getElementById("kseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#kseg button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawCal(b.dataset.k)});
+// 2 map
+(()=>{const W=1000,H=480,m=46,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Map of sources"},document.getElementById("map"));
+ const xs=D.xy.map(p=>p[0]),ys=D.xy.map(p=>p[1]),mm=a=>[Math.min(...a),Math.max(...a)],[x0,x1]=mm(xs),[y0,y1]=mm(ys),sc=Math.min((W-2*m-160)/(x1-x0),(H-2*m)/(y1-y0));
+ const X=v=>W/2+(v-(x0+x1)/2)*sc,Y=v=>H/2-(v-(y0+y1)/2)*sc;
+ el("line",{x1:20,x2:20+sc,y1:H-14,y2:H-14,stroke:"var(--text-secondary)","stroke-width":2},svg);txt(svg,26+sc,H-10,"1 win per team");
+ const P=O.map((s,i)=>[X(D.xy[i][0]),Y(D.xy[i][1])]),B=P.map(p=>[p[0]-9,p[1]-9,p[0]+9,p[1]+9]);
+ O.forEach((s,i)=>{const [x,y]=P[i],g=el("g",{},svg);mark(g,s,x,y,8);const w=N[s].length*7;let best,bs=1e9;
+  [[13,4,"start"],[-13,4,"end"],[0,-14,"middle"],[0,23,"middle"]].forEach((c,ci)=>{const l=c[2]==="start"?x+c[0]:c[2]==="end"?x+c[0]-w:x-w/2,b=[l,y+c[1]-11,l+w,y+c[1]+3];
+   const o=sum(B.map((q,j)=>j===i?0:Math.max(0,Math.min(b[2],q[2])-Math.max(b[0],q[0]))*Math.max(0,Math.min(b[3],q[3])-Math.max(b[1],q[1]))))+ci*.1;if(o<bs){bs=o;best=[c,b]}});
+  B.push(best[1]);txt(g,x+best[0][0],y+best[0][1],N[s],{class:"lbl","text-anchor":best[0][2]});
+  hov(g,()=>{const ds=O.map((t,j)=>[t,D.D[i][j]]).filter(([t])=>t!==s).sort((p,q)=>p[1]-q[1]);return `<b>${N[s]}</b> <span class="m">${CLN[CL[s]]}</span><br>Closest: ${N[ds[0][0]]} (${f1(ds[0][1])})<br>Furthest: ${N[ds.at(-1)[0]]} (${f1(ds.at(-1)[1])})`})});
+ set("varx",pct(D.var))})();
+
+// 3 stretch
+(()=>{const sl=D.slope,s0=D.slope0,ord=[...O].sort((a,b)=>sl[b]-sl[a]),hi=ord[0],lo=ord.at(-1);
+ set("t3",`Stretch is real but small now. For a team the sources put 10 wins above average, <b>${N[hi]} projects ${sg(10*sl[hi])}</b> and <b>${N[lo]} ${sg(10*sl[lo])}</b>. It accounts for ${pct(D.share)} of the total disagreement today (${pct(D.share_avg)} on an average day this season). Most sources have moved toward 1.0; BB-Ref moved the most (${f2(s0.br)} to ${f2(sl.br)}).`);
+ const W=760,rh=28,ml=110,mr=40,mt=26,H=mt+ord.length*rh+28,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("slope")),a=.6,b=1.25,X=v=>ml+(v-a)/(b-a)*(W-ml-mr);
+ for(let v=.6;v<1.26;v+=.1){el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:Math.abs(v-1)<.01?"var(--axis)":"var(--grid)","stroke-width":Math.abs(v-1)<.01?1.5:1},svg);txt(svg,X(v),H-6,v.toFixed(1),{"text-anchor":"middle"})}
+ txt(svg,X(.61),mt-12,"← pulls toward .500");txt(svg,X(1.24),mt-12,"more extreme →",{"text-anchor":"end"});
+ ord.forEach((s,i)=>{const y=mt+i*rh+rh/2;txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
+  if(s0[s]!=null){el("line",{x1:X(s0[s]),x2:X(sl[s]),y1:y,y2:y,stroke:CLC[CL[s]],"stroke-width":2},svg);el("circle",{cx:X(s0[s]),cy:y,r:5,fill:"var(--surface-1)",stroke:CLC[CL[s]],"stroke-width":2},svg)}
+  mark(svg,s,X(sl[s]),y,6.5);hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b><br>latest ${f2(sl[s])}${s0[s]!=null?` · Oct 27 ${f2(s0[s])}`:""}`)})})();
+
+// 4 markets vs models
+(()=>{const T=[...D.teams].sort((a,b)=>(b.mk-b.md)-(a.mk-a.md)),up=T.filter(t=>t.eff>0).length;
+ set("t4",`The biggest gaps: ${big.slice(0,6).map(t=>`<b>${t.abbr} ${sg(t.mk-t.md)}</b>`).join(", ")}. On ${up} of 30 teams the markets lean toward what the drafting player needs, so <b>they project more skins for all three players</b>: ${P3.map(p=>`${p} ${sg(eff[p])}`).join(", ")}. Eristeo's is largest because ${D.teams.filter(t=>t.player==="Eristeo"&&t.eff>0).length} of their 10 teams lean that way.`);
+ const W=860,rh=20,ml=250,mr=40,mt=26,H=mt+30*rh+26,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("mvm")),m=Math.ceil(Math.max(...T.map(t=>Math.abs(t.mk-t.md)))),X=v=>ml+(v+m)/(2*m)*(W-ml-mr);
+ for(let v=-m;v<=m;v++){el("line",{x1:X(v),x2:X(v),y1:mt-4,y2:H-20,stroke:v?"var(--grid)":"var(--axis)"},svg);txt(svg,X(v),H-5,v>0?"+"+v:v,{"text-anchor":"middle"})}
+ txt(svg,X(-m),12,"← models expect more wins");txt(svg,X(m),12,"markets expect more wins →",{"text-anchor":"end"});
+ T.forEach((t,i)=>{const y=mt+i*rh,d=t.mk-t.md,x=Math.min(X(0),X(d));txt(svg,8,y+14,t.team,{class:"lbl"});txt(svg,ml-14,y+14,`${t.player} · ${t.pick}`,{"text-anchor":"end"});
+  el("rect",{x,y:y+4,width:Math.max(1,Math.abs(X(d)-X(0))),height:rh-7,rx:2,fill:t.eff>0?"var(--c0)":"var(--axis)"},svg);
+  hov(el("rect",{x:0,y,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${t.team}</b> <span class="m">${t.wins}-${t.losses} · ${t.player} (${t.pick})</span><br>Markets ${f1(t.mk)} · models ${f1(t.md)}<br>Effect for ${t.player}: ${sg(t.eff)} skins`)})})();
+
+// 5 vegas-kalshi
+set("t5",`<b>Nearly one market, once the bad feed was gone.</b> In the week before the Dec 13 fix the two were ${f1(vk0)} wins apart per team; since then, ${f1(vk1)}. That supports the finding that the old Vegas feed was wrong. The damage came late: from Oct 30 to Nov 20 the two were only ${f1(vkE)} apart, and the gap grew from about Nov 22. Kalshi sits slightly closer to the models than Vegas does (${f1(gp(["kalshi"],[...G(1),...G(2)]))} vs ${f1(gp(["vegas"],[...G(1),...G(2)]))}).`);
+lines(document.getElementById("vk"),D.full,[{n:"Vegas – Kalshi",c:"var(--c0)",w:2.5,v:ott.map(o=>o.vk)}],{step:.5,lo:0,f:f2,mr:140,H:230,mark:"2026-12-13",markT:"stale feed dropped, Dec 13"});
+
+// 6 strip
+(()=>{const T=D.teams,sp=T.map(t=>{const v=O.map(s=>[t.v[s],s]).sort((a,b)=>b[0]-a[0]);return [v[0][0]-v.at(-1)[0],t,v]}).sort((a,b)=>b[0]-a[0]),w=sp[0],n=sp.at(-1);
+ set("t6",`Widest disagreement: <b>${w[1].team}</b>, from ${f1(w[2].at(-1)[0])} (${N[w[2].at(-1)[1]]}) to ${f1(w[2][0][0])} (${N[w[2][0][1]]}). CBS is the highest or lowest source on ${sp.filter(s=>s[2][0][1]==="cbs"||s[2].at(-1)[1]==="cbs").length} of 30 teams. Most agreement: ${n[1].team}, within ${f1(n[0])} wins.`);
+ const W=1000,rh=22,ml=250,mr=20,mt=66,H=mt+T.length*rh+28,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("strip")),al=T.flatMap(t=>O.map(s=>t.v[s])),lo=Math.floor(Math.min(...al)/5)*5,hi=Math.ceil(Math.max(...al)/5)*5,X=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr);
+ for(let v=lo;v<=hi;v+=5){el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:"var(--grid)"},svg);txt(svg,X(v),H-6,v,{"text-anchor":"middle"});txt(svg,X(v),mt-12,v,{"text-anchor":"middle"})}
+ T.forEach((t,i)=>{const y=mt+i*rh+rh/2,v=O.map(s=>t.v[s]);if(i%2===0)el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"var(--surface-2)","fill-opacity":.6},svg);
+  txt(svg,8,y+4,t.team,{class:"lbl"});txt(svg,ml-12,y+4,`${t.player} · ${t.pick}`,{"text-anchor":"end"});el("line",{x1:X(Math.min(...v)),x2:X(Math.max(...v)),y1:y,y2:y,stroke:"var(--axis)","stroke-width":1.5},svg);
+  [1,2,0].forEach(c=>G(c).forEach(s=>mark(svg,s,X(t.v[s]),y,4.6,{"stroke-width":1})));el("line",{x1:X(t.cons),x2:X(t.cons),y1:y-8,y2:y+8,stroke:"var(--text-primary)","stroke-width":2},svg);
+  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${t.team}</b> <span class="m">${t.wins}-${t.losses} · ${t.player} (${t.pick})</span><br>`+[...O].sort((a,b)=>t.v[b]-t.v[a]).map(s=>`<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CLC[CL[s]]}"></span> ${N[s]} <b>${f1(t.v[s])}</b>`).join("<br>")+`<br><span class="m">average ${f1(t.cons)}</span>`)});
+ let kx=8,ky=10;O.forEach(s=>{const w=N[s].length*6.6+28;mark(svg,s,kx+5,ky,4.6);txt(svg,kx+14,ky+4,N[s]);kx+=w})})();
+
+// 7 stability
+const TS={coc:"coc",co:"co"},SH=(m,a,b)=>pct(D[m][J(a)][J(b)]);
+const drawS=k=>{heat(document.getElementById("co"),D[k],{S:TT,lo:"var(--seq-lo)",hi:"var(--seq-hi)",closeDark:false,lo0:0,hi0:1,f:pct,lbl:"days in the same cluster"});
+ set("t7",k==="coc"?`On the ${D.ncdays} days since Dec 13, the pairs have been steady: Vegas and Kalshi together ${SH(k,"vegas","kalshi")} of days, TeamRankings and Crafted ${SH(k,"tr","crafted")}, Opta and DARKO ${SH(k,"opta","darko")}, BB-Ref with both ${SH(k,"br","opta")}. <b>ESPN and D&T switch sides</b> (ESPN joins TeamRankings on ${SH(k,"espn","tr")} of days), and CBS joins no one. With 4 clusters the model family splits in two; it merged only recently.`
+ :`Over all ${D.ndays} days, <b>Vegas and Kalshi (${SH(k,"vegas","kalshi")})</b>, <b>TeamRankings and ESPN BPI (${SH(k,"tr","espn")})</b> and <b>Opta and DARKO (${SH(k,"opta","darko")})</b> are the lasting pairs. ESPN has since drifted away from TeamRankings, and BB-Ref only joined Opta and DARKO later (${SH(k,"br","opta")} overall).`)};drawS("coc");seg("sseg",drawS);
+
+// 8 co-movement
+const drawC=k=>{const c=D[k],r=s=>{const v=c[J(s)].filter((x,j)=>j!==J(s));return `${f2(Math.min(...v))}–${f2(Math.max(...v))}`},p=pairs(c,TT);
+ heat(document.getElementById("corr"),c,{S:TT,lo:"var(--seq2-lo)",hi:"var(--seq2-hi)",closeDark:false,lo0:.2,hi0:1,f:f2,lbl:"correlation of weekly changes"});
+ set("t8",`Every source moves with the others. Strongest: <b>${N[p.at(-1)[1]]}–${N[p.at(-1)[2]]} (${f2(p.at(-1)[0])})</b>. Vegas and Kalshi move together at ${f2(c[J("vegas")][J("kalshi")])}${k==="C7a"?", held down by the stale Vegas feed":""}. The most independent movers are <b>CBS (${r("cbs")})</b> and <b>D&T (${r("dnt")})</b>.`)};drawC("C7");seg("cseg",drawC);
+{const m=D.mv,ci=v=>`90% range ${f2(v[1])} to ${f2(v[2])}`;
+ set("t8b",`<b>DARKO is a day behind, not independent:</b> its changes match the others' previous-day moves (${f2(D.lag.darko[1])}) better than their same-day moves (${f2(D.lag.darko[0])}). <b>Models do not clearly follow the market.</b> For each win of gap between Kalshi and the models, Kalshi moved ${f2(Math.abs(m.kalshi[0]))} wins toward the models over the next week (${ci(m.kalshi)}), while the models' move toward Kalshi was ${f2(m.models[0])}, ${m.models[1]>0?"also clear":"not distinguishable from zero"} (${ci(m.models)}). Noise in Kalshi's prices would produce some of that on its own.`)}
+(()=>{const W=760,rh=27,ml=110,mr=40,mt=26,ord=[...TT].sort((a,b)=>D.lag[b][0]-D.lag[a][0]),H=mt+ord.length*rh+28,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},document.getElementById("lag")),X=v=>ml+Math.max(0,v)*(W-ml-mr);
+ [0,.2,.4,.6,.8,1].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-22,stroke:"var(--grid)"},svg);txt(svg,X(v),H-6,v.toFixed(1),{"text-anchor":"middle"})});
+ el("circle",{cx:ml+4,cy:10,r:5,fill:"var(--text-primary)"},svg);txt(svg,ml+14,14,"same day");el("circle",{cx:ml+90,cy:10,r:5,fill:"var(--surface-1)",stroke:"var(--text-primary)","stroke-width":1.5},svg);txt(svg,ml+100,14,"one day later");
+ ord.forEach((s,i)=>{const y=mt+i*rh+rh/2,[a,b]=D.lag[s],c=CLC[CL[s]];txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});el("line",{x1:X(b),x2:X(a),y1:y,y2:y,stroke:c,"stroke-width":2},svg);
+  el("circle",{cx:X(a),cy:y,r:6,fill:c,stroke:"var(--surface-1)","stroke-width":1.5},svg);el("circle",{cx:X(b),cy:y,r:5,fill:"var(--surface-1)",stroke:c,"stroke-width":2},svg);
+  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b><br>same day ${f2(a)} · one day later ${f2(b)}`)})})();
+
+// 9 convergence
+set("t9",`Yes, but unevenly. The average gap between all pairs fell from ${f1(first.all)} to ${f1(last.all)} wins. The model family tightened most (${f1(first.fam)} to ${f1(last.fam)}), largely because BB-Ref caught up. The gap from the market to the family is ${f1(last.mk)} now, from ${f1(first.mk)}.`);
+lines(document.getElementById("conv"),D.full,[{n:"Within model family",c:"var(--c1)",w:2.5,v:ott.map(o=>o.fam)},{n:"Market to family",c:"var(--c0)",w:2.5,v:ott.map(o=>o.mk)},{n:"Own view to family",c:"var(--c2)",w:2.5,v:ott.map(o=>o.own)},{n:"All pairs",c:"var(--text-secondary)",dash:"5 4",v:ott.map(o=>o.all)}],{step:1,lo:0,f:f1,mr:170});
+
+// 10 players
+(()=>{const P=D.pl,vals=Object.values(P).flatMap(v=>[...v.mk,...v.fam,...v.own]),lo=Math.floor(Math.min(...vals)/20)*20,hi=Math.ceil(Math.max(...vals)/20)*20,host=document.getElementById("pl"),LP=D.latest_pl;
+ const lead=O.filter(s=>LP.Eristeo[s]>Math.max(LP.Brian[s],LP.Adam[s])).length;
+ set("t10",`<b>The order barely depends on the source; the margin does.</b> Eristeo leads in ${lead} of 11 sources and Brian is second in ${O.filter(s=>LP.Eristeo[s]>LP.Brian[s]&&LP.Brian[s]>LP.Adam[s]).length}. Eristeo's lead runs from ${f1(Math.min(...O.map(s=>LP.Eristeo[s]-Math.max(LP.Brian[s],LP.Adam[s]))))} (${N[[...O].sort((a,b)=>(LP.Eristeo[a]-Math.max(LP.Brian[a],LP.Adam[a]))-(LP.Eristeo[b]-Math.max(LP.Brian[b],LP.Adam[b])))[0]]}) to ${f1(Math.max(...O.map(s=>LP.Eristeo[s]-Math.max(LP.Brian[s],LP.Adam[s]))))} skins (${N[[...O].sort((a,b)=>(LP.Eristeo[b]-Math.max(LP.Brian[b],LP.Adam[b]))-(LP.Eristeo[a]-Math.max(LP.Brian[a],LP.Adam[a])))[0]]}).`);
+ P3.forEach(p=>{const v=P[p],d=document.createElement("div");d.innerHTML=`<div style="font-weight:600;margin-bottom:2px">${p}</div>`;host.appendChild(d);
+  lines(d,D.full,[{n:"Market",c:"var(--c0)",w:2.5,v:v.mk},{n:"Family",c:"var(--c1)",w:2.5,v:v.fam},{n:"Own view",c:"var(--c2)",w:2.5,v:v.own}],{W:340,H:280,mr:88,step:20,lo,hi,f:x=>x.toFixed(0),title:p})});
+ set("ptab",`<table><tr><th>Source</th>${P3.map(p=>`<th>${p}</th>`).join("")}<th>Lead</th></tr>${O.map(s=>`<tr><td>${N[s]}</td>${P3.map(p=>`<td>${f1(LP[p][s])}</td>`).join("")}<td>${sg(LP.Eristeo[s]-Math.max(LP.Brian[s],LP.Adam[s]))}</td></tr>`).join("")}</table>`)})();
+
+// 11 accuracy
+set("kseg",CK.map((k,i)=>`<button data-k="${k}" aria-pressed="${i===0}">From ${fmtD(k)}</button>`).join(""));
+function drawCal(k){const host=document.getElementById("cal");host.innerHTML="";const C=D.cal[k],c=C.s,S=Object.keys(c).sort((a,b)=>c[a].mae-c[b].mae),worse=S.filter(s=>!c[s].tie);
+ set("t11",`Over about ${Math.round(C.g)} games per team since ${fmtD(k)}, the smallest miss is <b>${N[S[0]]} (${f2(c[S[0]].mae)} wins)</b>. ${worse.length?`Behind it by more than chance: ${worse.map(s=>N[s]).join(", ")}. The rest cannot be separated from it.`:"No source can be separated from it."} A plain average of the sources missed by ${f2(C.avg)}. <b>Where Kalshi and the models disagreed</b>, results landed ${C.w>1.05?"past Kalshi, further from the models":C.w>=0?pct(Math.min(1,C.w))+" of the way from the models to Kalshi":"on the far side of the models from Kalshi"} (0% = models right, 100% = Kalshi right; estimate ${pct(C.w)}, 90% range ${pct(C.wlo)} to ${pct(C.whi)}): ${C.wlo>0?"evidence for the market":"too wide to say who was right"}. Kalshi was closer on ${C.closer} of 30 teams.`);
+ const W=900,rh=28,ml=110,mt=44,H=mt+S.length*rh+10,svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"},host),mx=Math.max(...S.map(s=>c[s].mae)),B=v=>v/mx*250,a=.2,b=2.2,X=v=>520+(v-a)/(b-a)*350;
+ txt(svg,ml,12,"Average miss (wins per team)");txt(svg,520,12,"Slope of results on projection, 90% range");
+ [.5,1,1.5,2].forEach(v=>{el("line",{x1:X(v),x2:X(v),y1:mt-6,y2:H-4,stroke:v===1?"var(--axis)":"var(--grid)","stroke-width":v===1?1.5:1},svg);txt(svg,X(v),mt-10,v.toFixed(1),{"text-anchor":"middle",dy:-2})});
+ S.forEach((s,i)=>{const y=mt+i*rh+rh/2+4,v=c[s],q=CLC[CL[s]],lo=Math.max(a,v.lo),hi=Math.min(b,v.hi);txt(svg,ml-10,y+4,N[s],{"text-anchor":"end",class:"lbl"});
+  el("rect",{x:ml,y:y-7,width:B(v.mae),height:14,rx:2,fill:q,"fill-opacity":v.tie?1:.35},svg);txt(svg,ml+B(v.mae)+7,y+4,f2(v.mae),{class:"lbl"});
+  el("line",{x1:X(lo),x2:X(hi),y1:y,y2:y,stroke:q,"stroke-width":3,"stroke-opacity":.35,"stroke-linecap":"round"},svg);mark(svg,s,X(v.b),y,6);
+  hov(el("rect",{x:0,y:y-rh/2,width:W,height:rh,fill:"transparent"},svg),()=>`<b>${N[s]}</b><br>miss ${f2(v.mae)} wins per team<br>slope ${f2(v.b)} (${f2(v.lo)} to ${f2(v.hi)})`)})}
+drawCal(CK[0]);seg("kseg",drawCal);
+
+// 12 error correlation
+{const p=pairs(D.errc,D.errS);set("t12",`<b>Not much.</b> The sources' misses are ${f2(errAvg)} correlated on average, most likely because much of the miss is injuries, hot starts and luck that no source saw coming. ${N[p.at(-1)[1]]} and ${N[p.at(-1)[2]]} are almost interchangeable (${f2(p.at(-1)[0])}). ${N[p[0][1]]} and ${N[p[0][2]]} are the least alike (${f2(p[0][0])}). That is why averaging helps little: from Oct 27 the average missed by ${f2(c0.avg)} wins, against ${f2(avg(Object.values(c0.s).map(v=>v.mae)))} for a typical source.`);
+ heat(document.getElementById("err"),D.errc,{S:D.errS,lo:"var(--seq2-lo)",hi:"var(--seq2-hi)",closeDark:false,lo0:.7,hi0:1,f:f2,lbl:"correlation of misses"})}
 </script></body></html>
