@@ -125,7 +125,8 @@ Crafted NBA (added Oct 27, 2026) has its preseason run (Oct 20) backfilled into 
 is graded from opening night like the core sources.
 bayesRatings (added Dec 25, 2026) is in `LATE_ADDED`: it is graded from its first snapshot and joins the last-30-days
 column and trend chart, but is left out of the since-all-tracked column, Gap to best and Suggested weights, because
-those start on the first day every source has data and would lose two months of grading. Kalshi (added Dec 27, 2026) is treated the same way.
+those start on the first day every source has data and would lose two months of grading. Kalshi (added Dec 27, 2026)
+is graded from opening night: Oct 20 - Dec 26 was rebuilt from its public price history (see Kalshi projected wins).
 
 #### Past seasons (inside Projection accuracy)
 A season picker (default 2025-26; also 2024-25, 2023-24, 2022-23, all four combined, and 2023-24 to 2025-26
@@ -149,11 +150,13 @@ Charts: make playoffs and worst record (both sites, with a source toggle), make 
 Kalshi's draft-lottery series had no open 2027 markets on Nov 24, 2026; add them when they appear. Kalshi can return HTTP 429 under load, so requests retry with a pause.
 
 #### Kalshi projected wins
-Kalshi's win-total markets for all 30 teams are a listed source since Dec 27, 2026: shown everywhere the other sources are, graded (as a
-`LATE_ADDED` source), and part of Source avg and Max, but not of the weighted average. They are fetched in Step 2 and the Bulls & Mavs chart
+Kalshi's win-total markets for all 30 teams are a listed source since Dec 27, 2026: shown everywhere the other sources are, graded, and part of Source avg and Max, but not of the weighted average. They are fetched in Step 2 and the Bulls & Mavs chart
 reuses the same download, so this adds no requests. If Kalshi refuses (HTTP 429), the last saved projection is used, up to 2 days old, and
 nothing new is saved. `kalshi` is the column in `standings_history.csv` and `team_projection_history.csv` (its Dec 27 snapshot was
 backfilled from that afternoon's prices, with every team's record unchanged since the morning).
+Oct 20 - Dec 26 in both files was rebuilt on Dec 28 from Kalshi's daily price history (`analysis/model_clusters/kalshi_backfill.py`): the last quote before
+midnight Eastern, so nothing after the morning snapshot leaks in. It is within 0.2-0.35 wins per team of the recorded values on the two days with
+both. One missing value (Dec 21) uses the previous day's. Source avg, Max and win probabilities for those days are left as published.
 - `kalshi_projection_history.csv`: one projection per team, with its record at the time. The projection is the win total the market gives a
   50% chance of beating (like a sportsbook line), interpolated between the two "N+ wins" thresholds around 50%. Quotes over 25 points wide
   are ignored; a team with no usable quote on each side of 50% is not saved that run (an earlier one that day is kept). `oi` = open interest in contracts, all thresholds.

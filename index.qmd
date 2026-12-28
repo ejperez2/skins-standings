@@ -1622,7 +1622,7 @@ raw_html(
           100 * WEIGHTS[["vegas"]], 100 * WEIGHTS[["tr"]], 100 * WEIGHTS[["espn"]], 100 * WEIGHTS[["cbs"]],
           if (vegas_frozen) sprintf(" <b>No Vegas line has moved in %d+ days (stale feed), so Vegas is left out until lines update.</b>", VEGAS_FREEZE_DAYS)
           else if (vegas_carried > 0) sprintf(" Today %d team(s) use the previous day's line.", vegas_carried) else ""),
-  "<dt>BB-Ref, Opta, DARKO, D&amp;T, Crafted, bayesRatings, Kalshi</dt><dd>Shown and graded for accuracy but not in the weighted average. Opta (The Analyst), DARKO, Dunks &amp; Threes, Crafted NBA, bayesRatings (added Dec 25) and Kalshi (added Dec 27) are on trial in 2026-27 and may join the blend next season if they prove accurate. Kalshi is a prediction market: its number is the win total its prices give a 50% chance of beating, so like Vegas it is a betting market, not a model.</dd>",
+  "<dt>BB-Ref, Opta, DARKO, D&amp;T, Crafted, bayesRatings, Kalshi</dt><dd>Shown and graded for accuracy but not in the weighted average. Opta (The Analyst), DARKO, Dunks &amp; Threes, Crafted NBA, bayesRatings (added Dec 25) and Kalshi (added Dec 27, earlier days rebuilt from its public price history) are on trial in 2026-27 and may join the blend next season if they prove accurate. Kalshi is a prediction market: its number is the win total its prices give a 50% chance of beating, so like Vegas it is a betting market, not a model.</dd>",
   sprintf(paste0("<dt>Chance to win</dt><dd>%s simulated seasons around the weighted average. It narrows as more games are played. ",
                  "Uncertainty is based on %s. %s The spread combines game-to-game luck in the games left ",
                  "and the chance the projection misjudges the team (currently %.1f wins over a full season, shrinking as games are played); ",
@@ -1954,7 +1954,7 @@ ACC_SOURCES <- c(tr = "TeamRankings", espn = "ESPN BPI", cbs = "CBS", vegas = "V
 # Added too late to share a grading window with the rest: left out of the since-all-tracked column, Gap to best and
 # Suggested weights (which start the first day every source had data and would otherwise restart at its first day), and
 # never bolded in or ranked by "Since opening", where its short window makes any miss look small.
-LATE_ADDED <- c("bayes", "kalshi")
+LATE_ADDED <- "bayes"   # not Kalshi (added Dec 27): its season was rebuilt from its public price history
 MIN_GAMES <- 5   # average games per team since the projection before a window is graded (~2 weeks; published Nov 10, 2026 at ~10 games)
 acc_p <- function(txt, size = 14) cat(sprintf("<p style='font-size:%dpx; margin-top:4px; margin-bottom:6px;'>%s</p>\n", size, txt))
 
@@ -2161,7 +2161,7 @@ if (is.null(h) || nrow(h) == 0) {
                  "Only games played after the projection was saved count, so no source gets credit for results it already knew. ",
                  "The .500 baseline simply assumes every team wins half its remaining games; a source has to beat it to be adding anything."), 13)
     if (common_ok)
-      acc_p(sprintf(paste0("<b>Since %s</b> grades every source over the same games, starting the first day all of them had a projection for the whole league (bayesRatings and Kalshi, added in late December, are left out so the window does not restart). ",
+      acc_p(sprintf(paste0("<b>Since %s</b> grades every source over the same games, starting the first day all of them had a projection for the whole league (bayesRatings, added Dec 25, is left out so the window does not restart). ",
                            "That is the fairest side-by-side: the since-opening column gives the sources added later (*) fewer, easier games."),
                     format(common_start, "%b %d")), 13)
     acc_p(paste0("<b>Gap to best:</b> how many wins per team a source is behind the source with the lowest score, with a 90% range. With only 30 teams and a few weeks of games, ",
@@ -2175,11 +2175,13 @@ if (is.null(h) || nrow(h) == 0) {
       acc_p(paste0("* Not tracked on opening night; graded since its first saved projection (",
                    paste(sprintf("%s: %s", ACC_SOURCES[names(late_start)],
                                  vapply(late_start, function(x) format(x$date, "%b %d"), "")), collapse = "; "),
-                   "). Opta, DARKO, Dunks &amp; Threes, Crafted NBA, bayesRatings and Kalshi are tracked for accuracy only and are not in the weighted average."), 13)
+                   "). Opta, DARKO, Dunks &amp; Threes, Crafted NBA, bayesRatings and Kalshi are tracked for accuracy only and are not in the weighted average. Kalshi before Dec 27 is rebuilt from its public price history."), 13)
     raw_html("</details>")
 
     # Suggested weights: best mix (10% steps) of EVERY source with a full-league projection, scored from the first snapshot
-    # on which all of them have one. Exhaustive: 43,758 mixes for 9 sources, all scored at once.
+    # on which all of them have one. Exhaustive: 92,378 mixes for 10 sources. Every mix's weights add up to 1, so
+    # its miss is the same weighted sum of the sources' own misses, and its mean squared miss is w' M w, with M the average product of the
+    # sources' misses: exact, and M is built once instead of scoring every mix on every day (which took minutes with 10 sources).
     key_w <- if (enough[["last30"]]) "last30" else "opening"
     cand <- common_cand
     comps <- function(n, k) if (k == 1) matrix(n, 1, 1) else do.call(rbind, lapply(0:n, function(i) cbind(i, comps(n - i, k - 1))))
@@ -2204,14 +2206,16 @@ if (is.null(h) || nrow(h) == 0) {
         d <- d[complete.cases(d[, cols]), ]
         if (nrow(d) < 20 || mean(d$played) < MIN_GAMES) next
         P <- as.matrix(d[, cols]); scale_g <- d$played / (82 - d$g0)
-        R <- (d$won - (P %*% Wm - d$wins) * scale_g)^2
-        if (is.null(acc_sq)) { acc_sq <- matrix(0, 30, ncol(Wm)); acc_n <- numeric(30); rownames(acc_sq) <- names(acc_n) <- sort(unique(h$team)) }
-        acc_sq[d$team, ] <- acc_sq[d$team, , drop = FALSE] + R; acc_n[d$team] <- acc_n[d$team] + 1
+        R <- d$won - (P - d$wins) * scale_g                               # each source's own miss, team by team
+        RR <- R[, rep(seq_along(cols), length(cols))] * R[, rep(seq_along(cols), each = length(cols))]   # all pairwise products
+        if (is.null(acc_sq)) { acc_sq <- matrix(0, 30, length(cols)^2); acc_n <- numeric(30); rownames(acc_sq) <- names(acc_n) <- sort(unique(h$team)) }
+        acc_sq[d$team, ] <- acc_sq[d$team, , drop = FALSE] + RR; acc_n[d$team] <- acc_n[d$team] + 1
         played_n <- c(played_n, mean(d$played))
       }
       if (!is.null(acc_sq) && sum(acc_n > 0) >= 20) {
         ok <- acc_n > 0
-        sw <- sqrt(colMeans(acc_sq[ok, , drop = FALSE] / acc_n[ok]))
+        M <- matrix(colMeans(acc_sq[ok, , drop = FALSE] / acc_n[ok]), length(cols))
+        sw <- sqrt(colSums(Wm * (M %*% Wm)))
       }
     }
     if (!is.null(sw)) {
@@ -2220,7 +2224,7 @@ if (is.null(h) || nrow(h) == 0) {
       best_w <- setNames(grid[which.min(grid_miss), ], cand)
       lbl <- gsub("&", "&amp;", ACC_SOURCES[cand], fixed = TRUE)
       fmt_w <- function(w) paste(sprintf("%s %.0f%%", lbl[w > 0], 100 * w[w > 0]), collapse = ", ")
-      acc_p(sprintf(paste0("<b>Suggested weights</b> (best fit across %d sources, bayesRatings and Kalshi left out as too new, graded since %s, about %.0f games per team): %s &mdash; ",
+      acc_p(sprintf(paste0("<b>Suggested weights</b> (best fit across %d sources, bayesRatings left out as too new, graded since %s, about %.0f games per team): %s &mdash; ",
                            "miss %.2f vs %.2f for the Weighted Average (current weights: %s) and %.2f averaging all %d equally. ",
                            "Scored the same way as the Gap to best column (root-mean-square miss, averaging every daily projection since %s), ",
                            "over the same window as the Since %s column (the first day all of those sources had a projection). It is a root-mean-square miss, so it reads higher than that column's plain average."),

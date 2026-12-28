@@ -14,7 +14,7 @@ and `../bayes_similarity/bayes_2026-12-24.csv`, and injects the numbers. Most of
 membership (`CL` in `build.py`) and a few sentences are fixed: check them against the printed clusters after a rebuild.
 
 - **Kalshi** before Dec 27, 2026 is rebuilt from its public daily price history (`kalshi_backfill.csv`), using the last quote before
-  midnight Eastern. It is within 0.2-0.35 wins per team of the recorded values on the days with both.
+  midnight Eastern. It is within 0.2-0.35 wins per team of the recorded values on the days with both. The same values fill the `kalshi` column of `team_projection_history.csv` and `standings_history.csv` for Oct 20 - Dec 26.
 - **bayesRatings** has only been recorded since Dec 24, so it appears only in latest-day views.
 - **Vegas** before Dec 13 was blended with a stale feed, so accuracy and market comparisons over longer periods use Kalshi.
 - **Correction (Dec 28, 2026):** the Dec 10 version said stretch "explains most" of what separates the sources. It accounted for about
