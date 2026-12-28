@@ -1015,7 +1015,7 @@
 2026-12-28,"Dallas Mavericks","betrivers",42.5,-139,105
 2026-12-28,"Dallas Mavericks","caesars",43.5,-115,-105
 2026-12-28,"Dallas Mavericks","mgm",42.5,-135,115
-2026-12-28,"Dallas Mavericks","thescore",42.5,-135,105
+2026-12-28,"Dallas Mavericks","thescore",44.5,120,-150
 2026-12-28,"Denver Nuggets","betrivers",49.5,-148,110
 2026-12-28,"Denver Nuggets","caesars",49.5,-145,125
 2026-12-28,"Denver Nuggets","mgm",49.5,-145,120
@@ -1037,13 +1037,15 @@
 2026-12-28,"Indiana Pacers","mgm",38.5,100,-120
 2026-12-28,"Indiana Pacers","thescore",38.5,-105,-125
 2026-12-28,"Los Angeles Clippers","betrivers",21.5,110,-148
+2026-12-28,"Los Angeles Clippers","caesars",21.5,120,-140
 2026-12-28,"Los Angeles Clippers","mgm",20.5,-130,105
 2026-12-28,"Los Angeles Clippers","thescore",21.5,110,-140
 2026-12-28,"Los Angeles Lakers","betrivers",54.5,-132,100
-2026-12-28,"Los Angeles Lakers","caesars",54.5,-125,NA
+2026-12-28,"Los Angeles Lakers","caesars",55.5,120,-140
 2026-12-28,"Los Angeles Lakers","mgm",54.5,-130,110
 2026-12-28,"Los Angeles Lakers","thescore",55.5,115,-145
 2026-12-28,"Memphis Grizzlies","betrivers",44.5,-155,115
+2026-12-28,"Memphis Grizzlies","caesars",44.5,-135,115
 2026-12-28,"Memphis Grizzlies","mgm",44.5,-130,105
 2026-12-28,"Memphis Grizzlies","thescore",44.5,-150,120
 2026-12-28,"Miami Heat","betrivers",49.5,110,-148
@@ -1068,13 +1070,13 @@
 2026-12-28,"New York Knicks","thescore",46.5,-125,-105
 2026-12-28,"Oklahoma City Thunder","betrivers",45.5,-139,105
 2026-12-28,"Oklahoma City Thunder","mgm",44.5,-130,105
-2026-12-28,"Oklahoma City Thunder","thescore",45.5,-170,135
+2026-12-28,"Oklahoma City Thunder","thescore",45.5,-135,105
 2026-12-28,"Orlando Magic","betrivers",42.5,-148,110
 2026-12-28,"Orlando Magic","caesars",42.5,-130,110
 2026-12-28,"Orlando Magic","mgm",42.5,-130,105
 2026-12-28,"Orlando Magic","thescore",42.5,-140,110
 2026-12-28,"Philadelphia 76ers","betrivers",49.5,-155,115
-2026-12-28,"Philadelphia 76ers","caesars",49.5,-120,NA
+2026-12-28,"Philadelphia 76ers","caesars",49.5,-125,105
 2026-12-28,"Philadelphia 76ers","mgm",49.5,-130,110
 2026-12-28,"Philadelphia 76ers","thescore",49.5,-150,120
 2026-12-28,"Phoenix Suns","betrivers",38.5,-106,-125
