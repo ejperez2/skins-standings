@@ -55,8 +55,10 @@ around the weighted-average projection and turns it into skins outcomes for this
 6b. **Headline = Best guess** (since 2026-11-25; `win_prob`, also copied to `win_prob_best`). **Cautious view** (toggle;
    the default until 2026-11-25; saved as `win_prob_cautious`): the same simulation with *T* = 8.6 and ρ = 0.25, which lean
    toward the players behind. Before 2026-11-25, `win_prob` holds the Cautious odds and `win_prob_best` the Best guess
-   (backfilled). The "Ignore hot start" view (`win_prob_ignore_hot`) uses the headline settings; its earlier days were
-   recomputed with them on 2026-11-25 (`analysis/backfill_ignore_hot.R`), so its chart line has no break.
+   (backfilled). **Kalshi view** (toggle, since 2026-12-28; `win_prob_kalshi`): the headline settings with *Pᵢ* taken from Kalshi's
+   win-total market instead of the weighted average, falling back to the average for a team with no Kalshi number. Earlier
+   days were filled with `analysis/backfill_kalshi_odds.R`. It replaced "Ignore hot start" (`win_prob_ignore_hot`, kept as a
+   record up to that day).
 7. **Fallback** (schedule unreadable, or listed games don't fit the standings: any team with more listed than left, or
    more than 6 unscheduled).
    - Final wins ~ N(*Pᵢ*, *nᵢ rᵢ(1 − rᵢ)* + *τᵢ²*) with the same roster factor.

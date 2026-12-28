@@ -16,7 +16,7 @@ eval(parse(text = fetch_block))
 t0 <- Sys.time(); nba_schedule <- fetch_nba_schedule(); cat("schedule:", nrow(nba_schedule), "games, fetched in", round(as.numeric(Sys.time() - t0, units = "secs"), 1), "s\n")
 ph <- read.csv("team_projection_history.csv") %>% mutate(date = as.Date(date))
 today <- if (is.na(day)) max(ph$date) else as.Date(day)
-proj_history <- ph %>% filter(date <= today)   # the page's name for it (refits and the preseason-pace run)
+proj_history <- ph %>% filter(date <= today)   # the page's name for it (refits)
 remaining_games <- nba_schedule %>% filter(date_et >= today)
 cur <- ph %>% filter(date == today)
 WEIGHTS <- stage_weights_at(mean(cur$wins + cur$losses))
@@ -27,7 +27,7 @@ cat("stage weights at", round(mean(cur$wins + cur$losses), 1), "games:", paste(n
     "| max team change vs saved blend", round(max(abs(cur$weighted - cur$weighted_old)), 2), "wins\n")
 df_final_projections <- cur %>% inner_join(draft_data %>% select(team, skins_pick), by = "team") %>%
   transmute(team, skins_pick, actual_wins = wins, actual_losses = losses,
-            weighted_average = if_else(skins_pick == "W", weighted, 82 - weighted), vegas_proj_wins = vegas)
+            weighted_average = if_else(skins_pick == "W", weighted, 82 - weighted), vegas_proj_wins = vegas, kalshi_proj_w = kalshi)
 eval(parse(text = grab("talent_sd_now <- TALENT_SD_2526", "# Remaining schedule from ESPN")))   # the page's refits
 cat("headline TALENT_SD", round(talent_sd_best, 2), "rho", round(rho_best, 3), "| cautious", round(talent_sd_now, 2), round(rho_now, 3), "\n")
 player_scores <- tibble(player = PLAYERS)
@@ -37,7 +37,7 @@ cat(as.character(today), "| method:", sim_method, "|", sched_note, "| rho_eff", 
     "| sim time", round(as.numeric(Sys.time() - t0, units = "secs"), 1), "s\n")
 print(uncertainty %>% mutate(across(where(is.numeric), ~ round(.x, 3))) %>% as.data.frame())
 if (exists("uncertainty_cautious") && !is.null(uncertainty_cautious)) { cat("cautious:\n"); print(uncertainty_cautious %>% mutate(across(where(is.numeric), ~ round(.x, 3))) %>% as.data.frame()) }
-if (!is.null(uncertainty_pre)) { cat("preseason pace:\n"); print(uncertainty_pre %>% mutate(across(where(is.numeric), ~ round(.x, 3))) %>% as.data.frame()) }
+if (!is.null(uncertainty_kalshi)) { cat("kalshi:\n"); print(uncertainty_kalshi %>% mutate(across(where(is.numeric), ~ round(.x, 3))) %>% as.data.frame()) }
 sp <- sim_player[PLAYERS, ]
 cat("means", round(rowMeans(sp), 1), "| corr Adam-Eristeo", round(cor(sp["Adam", ], sp["Eristeo", ]), 2), "Brian-Eristeo", round(cor(sp["Brian", ], sp["Eristeo", ]), 2),
     "| league wins mean", round(mean(colSums(final_w)), 1), "sd", round(sd(colSums(final_w)), 1), "\n")

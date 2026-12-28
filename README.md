@@ -252,7 +252,7 @@ games won 78% of the time. Changes made:
   correlation 0.3 with later misses at 13-30 games and none at 41, so full weight by midseason mostly added noise.
 - **Odds view toggle** on the Chance to Win cards and the "To win" chart: **Cautious** (default: 8.6 and 0.25, leans
   toward the players behind), **Best guess** (7.2 and 0.15, the values history supports; saved as `win_prob_best`,
-  backfilled for the season with `analysis/backfill_best.R`), and **Ignore hot start** (unchanged; a pessimistic bound
+  backfilled for the season with `analysis/backfill_best.R`), and **Ignore hot start** (retired 2026-12-28, see below; a pessimistic bound
   for the leader). On 2026-11-15: 70 / 78 / 57% for Eristeo.
 `MODEL_VERSION` "2026-11-15 schedule sim + history fade + refit cap 25% + roster-corr 0.25 + split ties". Earlier
 saved days keep their old default odds (re-running them with the new settings moves them by about a point or less).
@@ -267,6 +267,12 @@ Every published forecast is also appended to `forecast_log.csv`, which is never 
 uncertainty alone; projections unchanged). Its saved history was recomputed with those settings so the chart line is
 continuous; the numbers the page showed before are in `forecast_log.csv`.
 `MODEL_VERSION` "2026-11-25 best guess default (7.2, 0.15) + stage weights + schedule sim + history fade + refit caps 25% (talent, rho) + split ties".
+
+**2026-12-28: a Kalshi view replaces "Ignore hot start".** It is the Best guess simulation with the same uncertainty settings, but each
+team's projected wins come from Kalshi's win-total market instead of the weighted average (a team without a Kalshi number uses the
+weighted average; with fewer than 25 covered the view is left out that day). Saved as `win_prob_kalshi` in `standings_history.csv`
+(earlier days filled with `analysis/backfill_kalshi_odds.R`) and, from Dec 28, as the last column of `forecast_log.csv`. The old
+`win_prob_ignore_hot` columns stay as a record and are no longer filled in. The headline odds and `MODEL_VERSION` are unchanged.
 
 **Full specification:** `analysis/MODEL_SPEC.md` (model type, every step and setting, assumptions, limitations).
 
