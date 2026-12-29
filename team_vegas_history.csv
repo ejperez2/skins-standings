@@ -288,7 +288,7 @@
 "Charlotte Hornets",31.8333333333333,2026-12-26,FALSE
 "Charlotte Hornets",31.8333333333333,2026-12-27,FALSE
 "Charlotte Hornets",33,2026-12-28,TRUE
-"Charlotte Hornets",33.25,2026-12-29,TRUE
+"Charlotte Hornets",33.5,2026-12-29,TRUE
 "Chicago Bulls",29.5,2026-10-19,TRUE
 "Chicago Bulls",29.25,2026-10-20,TRUE
 "Chicago Bulls",29.25,2026-10-21,TRUE
@@ -720,7 +720,7 @@
 "Golden State Warriors",41,2026-12-26,TRUE
 "Golden State Warriors",41,2026-12-27,TRUE
 "Golden State Warriors",41,2026-12-28,FALSE
-"Golden State Warriors",43.6666666666667,2026-12-29,TRUE
+"Golden State Warriors",43.75,2026-12-29,TRUE
 "Houston Rockets",47.499999,2026-10-19,TRUE
 "Houston Rockets",48.3333333333333,2026-10-20,TRUE
 "Houston Rockets",48.3333333333333,2026-10-21,TRUE
@@ -2162,4 +2162,4 @@
 "Washington Wizards",29,2026-12-26,FALSE
 "Washington Wizards",29,2026-12-27,FALSE
 "Washington Wizards",29,2026-12-28,TRUE
-"Washington Wizards",29,2026-12-29,FALSE
+"Washington Wizards",26,2026-12-29,TRUE
