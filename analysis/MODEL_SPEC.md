@@ -56,7 +56,9 @@ around the weighted-average projection and turns it into skins outcomes for this
    the default until 2026-11-25; saved as `win_prob_cautious`): the same simulation with *T* = 8.6 and ρ = 0.25, which lean
    toward the players behind. Before 2026-11-25, `win_prob` holds the Cautious odds and `win_prob_best` the Best guess
    (backfilled). **Kalshi view** (toggle, since 2026-12-28; `win_prob_kalshi`): the headline settings with *Pᵢ* taken from Kalshi's
-   win-total market instead of the weighted average, falling back to the average for a team with no Kalshi number. Earlier
+   win-total market instead of the weighted average, falling back to the average for a team with no Kalshi number. Since
+   2026-12-30 each team's simulated final wins are also mapped, rank for rank, onto the distribution implied by its Kalshi prices at
+   every threshold (`kalshi_curve`), so the spread is Kalshi's while the schedule and ρ still link the teams. Earlier
    days were filled with `analysis/backfill_kalshi_odds.R`. It replaced "Ignore hot start" (`win_prob_ignore_hot`, kept as a
    record up to that day).
 7. **Fallback** (schedule unreadable, or listed games don't fit the standings: any team with more listed than left, or

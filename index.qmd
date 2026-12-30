@@ -781,6 +781,22 @@ kalshi_median <- function(line, bid, ask) {
   i <- max(which(p >= 0.5)); z <- qnorm(pmin(pmax(p[c(i, i + 1)], 0.005), 0.995))
   x[i] + (x[i + 1] - x[i]) * z[1] / (z[1] - z[2])
 }
+# Kalshi's whole range for one team (used by the Kalshi view): P(at least N wins), N = 0..83, on the same normal scale. Between
+# thresholds it is interpolated; beyond the outer ones it follows the overall slope. Only quotes with a buyer and a seller,
+# no wider than KALSHI_MAX_SPREAD and priced 2-98% count; fewer than two usable quotes gives NULL.
+kalshi_curve <- function(line, bid, ask) {
+  ok <- !is.na(line) & !is.na(bid) & !is.na(ask) & bid > 0 & ask < 100 & ask - bid <= KALSHI_MAX_SPREAD
+  o <- order(line[ok]); x <- line[ok][o] - 0.5; p <- cummin(((bid[ok] + ask[ok]) / 200)[o])
+  use <- p > 0.02 & p < 0.98; x <- x[use]; z <- qnorm(p[use]); m <- length(x)
+  if (m < 2) return(NULL)
+  g <- 0:83 - 0.5
+  i <- pmin(pmax(findInterval(g, x, left.open = TRUE), 1), m - 1)
+  slope <- pmin(((z[-1] - z[-m]) / diff(x))[i], -0.03)
+  out <- g < x[1] | g > x[m]
+  slope[out] <- min(cov(x, z) / var(x), -0.03)
+  i[g > x[m]] <- m
+  cummin(pnorm(z[i] + (g - x[i]) * slope))
+}
 kalshi_wins_evs <- safe_scrape("Kalshi win totals", kalshi_get("KXNBAWINS"), empty = NULL)
 kalshi_quotes <- safe_scrape("Kalshi win total quotes", {
   out <- bind_rows(lapply(kalshi_wins_evs, function(e) bind_rows(lapply(e$markets, function(m)
@@ -801,6 +817,12 @@ kalshi_saved <- if (file.exists(kalshi_file)) read.csv(kalshi_file, stringsAsFac
 kalshi_proj <- draft_data %>% select(team) %>%
   left_join(kalshi_fresh %>% select(team, kalshi_proj_wins), by = "team") %>% left_join(kalshi_saved, by = "team") %>%
   transmute(team, kalshi_proj_w = coalesce(kalshi_proj_wins, saved_w))
+# Every threshold's quotes for the Kalshi view: this run's, else the last saved ones, up to 2 days old
+kalshi_quotes_used <- kalshi_quotes %>% select(team, line, bid, ask)
+if (file.exists("kalshi_wins_history.csv")) kalshi_quotes_used <- bind_rows(kalshi_quotes_used,
+  read.csv("kalshi_wins_history.csv", stringsAsFactors = FALSE) %>%
+    filter(as.Date(date) >= Sys.Date() - 2, !team %in% kalshi_quotes_used$team) %>%
+    group_by(team) %>% filter(date == max(date)) %>% ungroup() %>% select(team, line, bid, ask))
 
 # --- Step 3: Combine All Projections ---
 
@@ -1276,10 +1298,10 @@ sched_note <- "schedule not available"
 if (draft_complete) {
   # The simulation is a function so the page can run it several times: the headline (Best guess settings: TALENT_SD
   # 7.2 and roster correlation 0.15 plus the capped refits), the Cautious view (8.6, 0.25) and the Kalshi view
-  # behind the Chance to Win toggle (proj_alt: projected final wins, named by team).
+  # behind the Chance to Win toggle (proj_alt: projected final wins, named by team; curves: see "Kalshi" below).
   # Best guess has been the headline since 2026-11-25 (analysis/fpp_review_2026-11-25.md): a forecast should be the
   # best estimate, and a deliberate lean belongs beside it as a scenario.
-  run_title_sim <- function(proj_alt = NULL, tsd_full = talent_sd_best, rho_use = rho_best) {
+  run_title_sim <- function(proj_alt = NULL, tsd_full = talent_sd_best, rho_use = rho_best, curves = NULL) {
     rho_strength <- NA_real_
     sim_method <- "league total"
     sched_note <- "schedule not available"
@@ -1394,6 +1416,15 @@ if (draft_complete) {
     }
     final_w <- pmin(pmax(unc_teams$proj_w + miss, unc_teams$actual_wins), unc_teams$actual_wins + unc_teams$left)
     }
+    # Kalshi view: give each team Kalshi's own spread of final wins. Seasons keep their order (a team's 100th-best season
+    # stays its 100th best), so the links between teams from the schedule and shared rosters carry over.
+    for (tm in names(curves)) {
+      r <- match(tm, unc_teams$team)
+      lo <- unc_teams$actual_wins[r]; hi <- lo + unc_teams$left[r]
+      below <- 1 - curves[[tm]][-1]   # P(fewer than N wins), N = 1..83
+      q <- (rank(final_w[r, ], ties.method = "random") - 0.5) / ncol(final_w)
+      final_w[r, ] <- pmin(pmax(findInterval(q, below), lo), hi)
+    }
     final_skins <- final_w
     l_rows <- unc_teams$skins_pick == "L"
     final_skins[l_rows, ] <- 82 - final_w[l_rows, ]   # L picks earn skins on losses
@@ -1420,10 +1451,14 @@ if (draft_complete) {
   # "Kalshi" (Chance to Win toggle; replaced "Ignore hot start" on 2026-12-28): the Best guess simulation and settings with
   # every team's projected wins taken from Kalshi's win-total market instead of the weighted average. A few teams without
   # a Kalshi number use the weighted average; with fewer than 25 covered the view is left out that day.
+  # Since 2026-12-30 each team's range also comes from Kalshi: its prices at every win threshold (kalshi_curve). The schedule
+  # and roster correlation still link the teams. A team with fewer than two usable quotes keeps the model's range.
   uncertainty_kalshi <- NULL
   kal <- unc_teams %>% mutate(proj_kal = coalesce(kalshi_proj_w, proj_w), proj_kal = pmin(pmax(proj_kal, actual_wins), actual_wins + left))
   if (sum(!is.na(kal$kalshi_proj_w)) >= 25) {
-    sim_kal <- tryCatch(run_title_sim(setNames(kal$proj_kal, kal$team)),
+    kal_curves <- lapply(split(kalshi_quotes_used, kalshi_quotes_used$team), function(q) kalshi_curve(q$line, q$bid, q$ask))
+    kal_curves <- kal_curves[!vapply(kal_curves, is.null, TRUE) & names(kal_curves) %in% kal$team[!is.na(kal$kalshi_proj_w)]]
+    sim_kal <- tryCatch(run_title_sim(setNames(kal$proj_kal, kal$team), curves = kal_curves),
                         error = function(e) { message("Kalshi simulation failed: ", conditionMessage(e)); NULL })
     if (!is.null(sim_kal)) uncertainty_kalshi <- sim_kal$uncertainty %>%
       left_join(kal %>% group_by(player) %>%
@@ -1622,7 +1657,7 @@ raw_html(
                  "player totals are then summed across their %d teams. Teams on the same roster can miss together, ",
                  "as they did last season: roster correlation %s, applied from opening night (%.2f in use now). ",
                  "The Cautious view uses %.1f wins and correlation %.2f instead, which gives the players behind extra credit. ",
-                 "The Kalshi view keeps the Best guess settings but projects each team from Kalshi's win-total market instead of the weighted average.</dd>"),
+                 "The Kalshi view takes each team's projected wins and its range of outcomes from Kalshi's win-total market. It keeps the Best guess schedule and its assumption that one player's teams tend to miss together.</dd>"),
           format(N_SIMS, big.mark = ","), uncertainty_note,
           if (sim_method == "schedule") sprintf(paste0("Each simulated season plays out every remaining game on the schedule (%s): ",
                                                       "team strengths are set so each team's expected final record matches its weighted-average projection, ",
@@ -1847,8 +1882,8 @@ if (!is.null(uncertainty)) {
       "61% after 13 games, and the leader won 78% of the time.</p></div>") else "",
     if (!is.null(views$kal)) paste0(
       "<div data-cwv=\"kal\" hidden>", cw_view(views$kal),
-      "<p class=\"sk-note\">Kalshi: the Best guess model with one change. Each team's projected wins come from Kalshi's ",
-      "win-total market instead of the weighted average of sources. Skins already won and the uncertainty settings are the same.</p></div>") else "",
+      "<p class=\"sk-note\">Kalshi: each team's projected wins and its range of outcomes come from Kalshi's win-total market instead of our ",
+      "sources and settings. The remaining schedule, and the assumption that one player's teams tend to miss together, are the same as in Best guess.</p></div>") else "",
     sprintf("<p class=\"sk-note\">Projected final skins: dot = projection, thick bar = 1-in-2 range, thin bar = 4-in-5 range, from %s simulated seasons.</p>",
             format(N_SIMS, big.mark = ","))
   )
@@ -3179,7 +3214,7 @@ raw_html(
       get: function (r, o, row) { if (!(r.pct > 0)) return null; return pctGap ? r.pct - avgOf(row, "pct") : r.pct; }, games: function () { return true; },
       zero: function () { return pctGap; },
       fmt: function (v) { return pctGap ? (v > 0 ? "+" : "") + (100 * v).toFixed(1) + " pts" : (100 * v).toFixed(1) + "%"; } },
-    win: { ttl: "Chance to win", dsc: function () { return "From " + D.sims.toLocaleString() + " simulated seasons each day. Checked against 24 past seasons; still a forecast." + (oddsView === "kal" ? " Kalshi: the Best guess model run on Kalshi's projected wins instead of the weighted average." : oddsView === "caut" ? " Cautious: wider uncertainty that gives the players behind extra credit (the default until Nov 25)." : " Best guess: uncertainty set to what 24 past seasons showed, with no extra credit for anyone."); },
+    win: { ttl: "Chance to win", dsc: function () { return "From " + D.sims.toLocaleString() + " simulated seasons each day. Checked against 24 past seasons; still a forecast." + (oddsView === "kal" ? " Kalshi: each team's projected wins and range of outcomes come from Kalshi's prices. Days before Dec 30 were recalculated this way." : oddsView === "caut" ? " Cautious: wider uncertainty that gives the players behind extra credit (the default until Nov 25)." : " Best guess: uncertainty set to what 24 past seasons showed, with no extra credit for anyone."); },
       get: function (r) { return oddsView === "kal" ? r.wink : oddsView === "caut" ? r.winc : (r.winb != null ? r.winb : r.win); }, dom: [0, 1], ticks: [0, .25, .5, .75, 1],
       fmt: function (v) { return Math.round(100 * v) + "%"; } }
   };

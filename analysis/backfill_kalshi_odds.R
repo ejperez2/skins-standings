@@ -1,5 +1,7 @@
 # One-off (2026-12-28): fill standings_history.csv's win_prob_kalshi for every saved day, using the "Kalshi" run in index.qmd
 # (Best guess settings, each team's projected wins from the kalshi column of team_projection_history.csv).
+# Rerun 2026-12-30 when the view took on Kalshi's full range of outcomes: quotes for each day come from
+# analysis/model_clusters/kalshi_quotes_backfill.csv.gz (Oct 20 - Dec 26) and kalshi_wins_history.csv (from Dec 27).
 # Replaces backfill_ignore_hot.R, whose view was retired the same day; days without Kalshi numbers stay NA.
 # Days run in parallel (4 cores; 2 simulations per day), about 5 minutes in all. forecast_log.csv is not touched.
 # Usage: Rscript analysis/backfill_kalshi_odds.R [--write]
@@ -15,6 +17,10 @@ eval(parse(text = grab("talent_fade <- function(left) {", "MODEL_VERSION <-")))
 eval(parse(text = grab("HOME_EDGE <- 0.22", "nba_schedule <- tryCatch(")))
 nba_schedule <- fetch_nba_schedule() %>%
   filter(!status %in% c("STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_SUSPENDED", "STATUS_FORFEIT"))
+eval(parse(text = grab("KALSHI_MAX_SPREAD <- 25", "kalshi_median <- function")))
+eval(parse(text = grab("kalshi_curve <- function", "kalshi_wins_evs <- safe_scrape")))
+quotes <- bind_rows(read.csv("analysis/model_clusters/kalshi_quotes_backfill.csv.gz"),
+                    read.csv("kalshi_wins_history.csv") %>% select(date, team, line, bid, ask))
 refit <- grab("talent_sd_now <- TALENT_SD_2526", "# Remaining schedule from ESPN")
 sim <- grab("uncertainty <- NULL", "# --- Step 6")
 caut <- grep('  # "Cautious" (Chance to Win toggle', sim, fixed = TRUE)
@@ -33,6 +39,7 @@ one_day <- function(today) {
     transmute(team, skins_pick, actual_wins = wins, actual_losses = losses,
               weighted_average = if_else(skins_pick == "W", weighted, 82 - weighted), vegas_proj_wins = vegas, kalshi_proj_w = kalshi)
   player_scores <- tibble(player = PLAYERS)
+  kalshi_quotes_used <- quotes %>% filter(date == as.character(today)) %>% select(-date)
   remaining_games <- nba_schedule %>% filter(date_et >= today)
   eval(parse(text = refit)); eval(parse(text = sim))
   if (is.null(uncertainty_kalshi)) return(NULL)

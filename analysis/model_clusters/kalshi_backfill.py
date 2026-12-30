@@ -1,10 +1,11 @@
 # Rebuilds Kalshi's projected wins for every day since Oct 20, 2026 from its public price history (the page only started
-# recording them on Dec 27). Writes kalshi_backfill.csv next to this script. Run from anywhere; about 6 requests in total:
+# recording them on Dec 27). Writes kalshi_backfill.csv next to this script, and kalshi_quotes_backfill.csv.gz (every
+# threshold's bid and ask in percent, Oct 20 - Dec 26; the page saves its own from Dec 27). Run from anywhere; about 6 requests in total:
 #   python3 analysis/model_clusters/kalshi_backfill.py [folder with already-downloaded candlestick JSON files]
 # Each row is dated D and uses the last daily quote before midnight Eastern at the start of D, the closest match to the page's
 # morning snapshot of D. West Coast games that end after midnight are therefore missed until the next day.
 # Projection: same method as index.qmd (kalshi_median).
-import csv, glob, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+import csv, glob, gzip, io, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from collections import defaultdict
 from datetime import datetime, timezone
 from statistics import NormalDist
@@ -54,4 +55,7 @@ for m in candles():
 rows = [(d, t, v) for (d, t), q in sorted(Q.items()) if d >= START and (v := median(q)) is not None]
 with open(os.path.join(HERE, 'kalshi_backfill.csv'), 'w', newline='') as f:
     w = csv.writer(f, lineterminator='\n'); w.writerow(['date', 'team', 'kalshi']); w.writerows((d, t, f'{v:.2f}') for d, t, v in rows)
+with gzip.GzipFile(os.path.join(HERE, 'kalshi_quotes_backfill.csv.gz'), 'wb', mtime=0) as z, io.TextIOWrapper(z, newline='') as f:
+    w = csv.writer(f, lineterminator='\n'); w.writerow(['date', 'team', 'line', 'bid', 'ask'])
+    w.writerows((d, t, n, round(100 * b, 3), round(100 * a, 3)) for (d, t), q in sorted(Q.items()) if START <= d <= '2026-12-26' for n, (b, a) in sorted(q.items()))
 print(len(rows), 'rows,', len({r[0] for r in rows}), 'days,', rows[0][0], 'to', rows[-1][0])

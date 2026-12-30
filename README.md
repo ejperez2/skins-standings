@@ -276,6 +276,13 @@ weighted average; with fewer than 25 covered the view is left out that day). Sav
 (earlier days filled with `analysis/backfill_kalshi_odds.R`) and, from Dec 28, as the last column of `forecast_log.csv`. The old
 `win_prob_ignore_hot` columns stay as a record and are no longer filled in. The headline odds and `MODEL_VERSION` are unchanged.
 
+**2026-12-30: the Kalshi view uses Kalshi's full range.** Each team's spread of final wins now comes from its Kalshi prices at every win
+threshold, not only the 50% point. Simulated seasons keep their order, so the schedule and the roster correlation (0.15) still link the teams.
+A team with fewer than two usable quotes keeps the model's spread. Earlier days of `win_prob_kalshi` in `standings_history.csv` were
+recalculated the same way (`analysis/backfill_kalshi_odds.R`); `forecast_log.csv` keeps what the page showed at the time, so its
+`win_prob_kalshi` changes method on this date. In a 2025-26 replay, Kalshi's team odds came true about as often as stated, and with the roster link
+the 80% ranges for player totals held 84% of the time (73% without it). That is one season. The headline odds and `MODEL_VERSION` are unchanged.
+
 **Full specification:** `analysis/MODEL_SPEC.md` (model type, every step and setting, assumptions, limitations).
 
 **Improvements tested (2026-11-08).**

@@ -31,6 +31,9 @@ df_final_projections <- cur %>% inner_join(draft_data %>% select(team, skins_pic
 eval(parse(text = grab("talent_sd_now <- TALENT_SD_2526", "# Remaining schedule from ESPN")))   # the page's refits
 cat("headline TALENT_SD", round(talent_sd_best, 2), "rho", round(rho_best, 3), "| cautious", round(talent_sd_now, 2), round(rho_now, 3), "\n")
 player_scores <- tibble(player = PLAYERS)
+eval(parse(text = grab("KALSHI_MAX_SPREAD <- 25", "kalshi_median <- function")))
+eval(parse(text = grab("kalshi_curve <- function", "kalshi_wins_evs <- safe_scrape")))
+kalshi_quotes_used <- read.csv("kalshi_wins_history.csv") %>% filter(date == as.character(today)) %>% select(team, line, bid, ask)   # none before Dec 27: model's range
 t0 <- Sys.time()
 eval(parse(text = grab("uncertainty <- NULL", "# --- Step 6")))
 cat(as.character(today), "| method:", sim_method, "|", sched_note, "| rho_eff", rho_eff, "strength rho", round(rho_strength, 3),
