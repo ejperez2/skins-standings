@@ -278,7 +278,10 @@ weighted average; with fewer than 25 covered the view is left out that day). Sav
 
 **2026-12-30: the Kalshi view uses Kalshi's full range.** Each team's spread of final wins now comes from its Kalshi prices at every win
 threshold, not only the 50% point. Simulated seasons keep their order, so the schedule and the roster correlation (0.15) still link the teams.
-A team with fewer than two usable quotes keeps the model's spread. Earlier days of `win_prob_kalshi` in `standings_history.csv` were
+A team with fewer than two usable quotes uses its last usable saved ones (up to 45 days old), updated for games played since: new wins are
+banked, the implied pace holds for the games left, and the spread narrows with the square root of the games left (`kalshi_age`; in the
+2025-26 replay this cut the miss on teams with 2-4 week old prices from 1.4 to 0.9 wins, and the 80% ranges held 87-100% of the time).
+With none saved it keeps the model's spread. The Kalshi column in the tables is not affected. Earlier days of `win_prob_kalshi` in `standings_history.csv` were
 recalculated the same way (`analysis/backfill_kalshi_odds.R`); `forecast_log.csv` keeps what the page showed at the time, so its
 `win_prob_kalshi` changes method on this date. In a 2025-26 replay, Kalshi's team odds came true about as often as stated, and with the roster link
 the 80% ranges for player totals held 84% of the time (73% without it). That is one season. The headline odds and `MODEL_VERSION` are unchanged.

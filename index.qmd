@@ -797,6 +797,48 @@ kalshi_curve <- function(line, bid, ask) {
   i[g > x[m]] <- m
   cummin(pnorm(z[i] + (g - x[i]) * slope))
 }
+# A team with no usable quotes today (common late in the season) keeps its last usable ones, brought up to date: wins since then
+# are banked, the implied pace holds for the games left, and the range narrows with the square root of the games left.
+# w0, l0 = record when quoted; w, l = record now. Replayed on 2025-26 with quotes up to 43 days old, hence the age limit.
+KALSHI_MAX_AGE <- 45
+kalshi_age <- function(curve, w0, l0, w, l) {
+  x <- 0:83 - 0.5; z <- qnorm(pmin(pmax(curve, 1e-9), 1 - 1e-9))
+  g0 <- 82 - w0 - l0; g <- 82 - w - l
+  if (g == 0) return(list(curve = curve, proj = w))   # season over
+  if (g0 <= 0 || g < 0 || g > g0) return(list(curve = curve, proj = NA_real_))
+  med0 <- min(max(approx(-z, x, 0, rule = 2, ties = "ordered")$y, w0), w0 + g0)
+  med <- w + (med0 - w0) * g / g0
+  list(curve = cummin(pnorm(approx(x, z, med0 + (x - med) / sqrt(g / g0), rule = 2)$y)), proj = med)
+}
+# Saved quotes of the KALSHI_MAX_AGE days up to `day`, with each team's record on the day they were saved
+kalshi_old_quotes <- function(day) {
+  rec <- bind_rows(lapply(c("kalshi_projection_history.csv", "team_projection_history.csv"), function(f)
+    read.csv(f, stringsAsFactors = FALSE) %>% select(date, team, w0 = wins, l0 = losses))) %>%
+    filter(!is.na(w0), !is.na(l0)) %>% distinct(date, team, .keep_all = TRUE)   # the record saved with the quotes comes first
+  read.csv("kalshi_wins_history.csv", stringsAsFactors = FALSE) %>%
+    filter(as.Date(date) <= day, as.Date(date) >= day - KALSHI_MAX_AGE) %>% inner_join(rec, by = c("date", "team"))
+}
+# Each team's curve for the Kalshi view: from today's quotes, else from its newest saved day with usable ones.
+# teams: team, actual_wins, left. Returns named lists of curves and (saved quotes only) updated projected wins.
+kalshi_view_curves <- function(quotes, old, teams) {
+  curve_of <- function(q) kalshi_curve(q$line, q$bid, q$ask)
+  curves <- list(); proj <- list()
+  for (i in seq_len(nrow(teams))) {
+    tm <- teams$team[i]
+    cv <- curve_of(quotes[quotes$team == tm, ])
+    if (!is.null(cv)) { curves[[tm]] <- cv; next }
+    q <- old[old$team == tm, ]
+    for (d in sort(unique(q$date), decreasing = TRUE)) {
+      qd <- q[q$date == d, ]; cv <- curve_of(qd)
+      if (is.null(cv)) next
+      a <- kalshi_age(cv, qd$w0[1], qd$l0[1], teams$actual_wins[i], 82 - teams$left[i] - teams$actual_wins[i])
+      curves[[tm]] <- a$curve
+      if (!is.na(a$proj)) proj[[tm]] <- a$proj
+      break
+    }
+  }
+  list(curves = curves, proj = unlist(proj))
+}
 kalshi_wins_evs <- safe_scrape("Kalshi win totals", kalshi_get("KXNBAWINS"), empty = NULL)
 kalshi_quotes <- safe_scrape("Kalshi win total quotes", {
   out <- bind_rows(lapply(kalshi_wins_evs, function(e) bind_rows(lapply(e$markets, function(m)
@@ -817,12 +859,7 @@ kalshi_saved <- if (file.exists(kalshi_file)) read.csv(kalshi_file, stringsAsFac
 kalshi_proj <- draft_data %>% select(team) %>%
   left_join(kalshi_fresh %>% select(team, kalshi_proj_wins), by = "team") %>% left_join(kalshi_saved, by = "team") %>%
   transmute(team, kalshi_proj_w = coalesce(kalshi_proj_wins, saved_w))
-# Every threshold's quotes for the Kalshi view: this run's, else the last saved ones, up to 2 days old
-kalshi_quotes_used <- kalshi_quotes %>% select(team, line, bid, ask)
-if (file.exists("kalshi_wins_history.csv")) kalshi_quotes_used <- bind_rows(kalshi_quotes_used,
-  read.csv("kalshi_wins_history.csv", stringsAsFactors = FALSE) %>%
-    filter(as.Date(date) >= Sys.Date() - 2, !team %in% kalshi_quotes_used$team) %>%
-    group_by(team) %>% filter(date == max(date)) %>% ungroup() %>% select(team, line, bid, ask))
+kalshi_quotes_used <- kalshi_quotes %>% select(team, line, bid, ask)   # for the Kalshi view (saved ones fill gaps there)
 
 # --- Step 3: Combine All Projections ---
 
@@ -1452,12 +1489,20 @@ if (draft_complete) {
   # every team's projected wins taken from Kalshi's win-total market instead of the weighted average. A few teams without
   # a Kalshi number use the weighted average; with fewer than 25 covered the view is left out that day.
   # Since 2026-12-30 each team's range also comes from Kalshi: its prices at every win threshold (kalshi_curve). The schedule
-  # and roster correlation still link the teams. A team with fewer than two usable quotes keeps the model's range.
+  # and roster correlation still link the teams. A team with fewer than two usable quotes
+  # uses its last usable ones, updated for games played since (kalshi_age); with none saved it keeps the model's range.
   uncertainty_kalshi <- NULL
-  kal <- unc_teams %>% mutate(proj_kal = coalesce(kalshi_proj_w, proj_w), proj_kal = pmin(pmax(proj_kal, actual_wins), actual_wins + left))
-  if (sum(!is.na(kal$kalshi_proj_w)) >= 25) {
-    kal_curves <- lapply(split(kalshi_quotes_used, kalshi_quotes_used$team), function(q) kalshi_curve(q$line, q$bid, q$ask))
-    kal_curves <- kal_curves[!vapply(kal_curves, is.null, TRUE) & names(kal_curves) %in% kal$team[!is.na(kal$kalshi_proj_w)]]
+  kal_old <- tryCatch(kalshi_old_quotes(today), error = function(e) { message("Saved Kalshi quotes not read: ", conditionMessage(e)); NULL })
+  if (is.null(kal_old)) kal_old <- tibble(date = character(), team = character(), line = numeric(), bid = numeric(), ask = numeric())
+  kal_view <- tryCatch(kalshi_view_curves(kalshi_quotes_used, kal_old, unc_teams),
+                       error = function(e) { message("Kalshi ranges failed: ", conditionMessage(e)); list(curves = list(), proj = NULL) })
+  kal_curves <- kal_view$curves
+  kal_aged <- if (is.null(kal_view$proj)) rep(NA_real_, nrow(unc_teams)) else unname(kal_view$proj[unc_teams$team])
+  if (any(!is.na(kal_aged))) message("Kalshi view: saved quotes used for ", paste(unc_teams$team[!is.na(kal_aged)], collapse = ", "))
+  kal <- unc_teams %>% mutate(kal_w = coalesce(kal_aged, kalshi_proj_w), proj_kal = coalesce(kal_w, proj_w),
+                              proj_kal = pmin(pmax(proj_kal, actual_wins), actual_wins + left))
+  if (sum(!is.na(kal$kal_w)) >= 25) {
+    kal_curves <- kal_curves[names(kal_curves) %in% kal$team[!is.na(kal$kal_w)]]
     sim_kal <- tryCatch(run_title_sim(setNames(kal$proj_kal, kal$team), curves = kal_curves),
                         error = function(e) { message("Kalshi simulation failed: ", conditionMessage(e)); NULL })
     if (!is.null(sim_kal)) uncertainty_kalshi <- sim_kal$uncertainty %>%
@@ -1883,7 +1928,8 @@ if (!is.null(uncertainty)) {
     if (!is.null(views$kal)) paste0(
       "<div data-cwv=\"kal\" hidden>", cw_view(views$kal),
       "<p class=\"sk-note\">Kalshi: each team's projected wins and its range of outcomes come from Kalshi's win-total market instead of our ",
-      "sources and settings. The remaining schedule, and the assumption that one player's teams tend to miss together, are the same as in Best guess.</p></div>") else "",
+      "sources and settings. The remaining schedule, and the assumption that one player's teams tend to miss together, are the same as in Best guess. ",
+      "A team without usable prices today keeps its last ones, updated for games played since.</p></div>") else "",
     sprintf("<p class=\"sk-note\">Projected final skins: dot = projection, thick bar = 1-in-2 range, thin bar = 4-in-5 range, from %s simulated seasons.</p>",
             format(N_SIMS, big.mark = ","))
   )

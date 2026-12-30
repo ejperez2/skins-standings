@@ -58,7 +58,8 @@ around the weighted-average projection and turns it into skins outcomes for this
    (backfilled). **Kalshi view** (toggle, since 2026-12-28; `win_prob_kalshi`): the headline settings with *Pᵢ* taken from Kalshi's
    win-total market instead of the weighted average, falling back to the average for a team with no Kalshi number. Since
    2026-12-30 each team's simulated final wins are also mapped, rank for rank, onto the distribution implied by its Kalshi prices at
-   every threshold (`kalshi_curve`), so the spread is Kalshi's while the schedule and ρ still link the teams. Earlier
+   every threshold (`kalshi_curve`), so the spread is Kalshi's while the schedule and ρ still link the teams. A team
+   without usable prices uses its last saved ones (up to 45 days old) updated for games played since (`kalshi_age`). Earlier
    days were filled with `analysis/backfill_kalshi_odds.R`. It replaced "Ignore hot start" (`win_prob_ignore_hot`, kept as a
    record up to that day).
 7. **Fallback** (schedule unreadable, or listed games don't fit the standings: any team with more listed than left, or
