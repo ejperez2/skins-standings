@@ -132,7 +132,9 @@ is graded from opening night: Oct 20 - Dec 26 was rebuilt from its public price 
 A season picker (default 2025-26; also 2024-25, 2023-24, 2022-23, all four combined, and 2023-24 to 2025-26
 combined) shows each source's error against players' final skins (RMSE over the players, 7-day average): a table at
 the point of each past season nearest this season's progress today (picked on each render, so it moves with the season), the error by share of the season, and each source's rank. All explanatory text is in collapsed
-notes. The data is static: `analysis/past_accuracy/accuracy_by_stage.py` builds `analysis/past_accuracy/site_data.json`
+notes. The charts' hover box adds the date this season reaches the same share (from the ESPN schedule; left out if it
+can't be read). Days with the same share (All-Star break, nights off, before opening night, after the last game) are kept
+as one point, so each source appears once per share. The data is static: `analysis/past_accuracy/accuracy_by_stage.py` builds `analysis/past_accuracy/site_data.json`
 from the archive (`archive/history/player_snapshots_2022-25.csv`, `archive/2025-26/standings_history.csv`,
 `archive/history/rosters_and_finals_2022-26.csv`); re-run it only when a season is added.
 

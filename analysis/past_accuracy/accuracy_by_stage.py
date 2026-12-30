@@ -107,6 +107,12 @@ VIEWS = ['2025-26', '2024-25', '2023-24', '2022-23', 'all', 'vegas3']
 site = {}
 for v in VIEWS:
     x = A[A.season == v]
+    if x.date.notna().any():
+        # one day per 0.1% of the season: the share stands still over the All-Star break, on nights off, before opening
+        # night and after the last game, and every such day would be its own point (and its own set of rows in the chart's
+        # hover box and the table). Keep the last day at each share; at 100%, the first (later days grade a finished season)
+        dd = x.groupby('date').pct.first().round(1).reset_index().sort_values('date')
+        x = x[x.date.isin(pd.concat([dd[dd.pct < 100].drop_duplicates('pct', keep='last'), dd[dd.pct >= 100].head(1)]).date)]
     tables = [[float(pc), t.date.iloc[0],
                [[r.model, int(r['rank']), r.rmse7, r.mae, r.bias, r.rank_corr, r.exact_places, r.picked_winner, int(r.n_seasons)]
                 for _, r in t.sort_values(['rank', 'rmse7']).iterrows()]]

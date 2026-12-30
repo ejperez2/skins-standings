@@ -2315,6 +2315,13 @@ if (file.exists(past_file)) {
     }
     v
   })
+  # This season's date for each share of the season (hover box of both charts): share of the 1,230 games scheduled through
+  # each game day. A postponed game counts again once it is rescheduled. No schedule = no dates, only the percentage.
+  past_days <- if (is.null(nba_schedule)) NULL else nba_schedule %>%
+    filter(!status %in% c("STATUS_POSTPONED", "STATUS_CANCELED")) %>% count(date_et) %>% arrange(date_et)
+  past_cal <- if (is.null(past_days) || nrow(past_days) == 0) list() else
+    list(d = I(format(past_days$date_et)), p = I(round(100 * cumsum(past_days$n) / 1230, 2)))
+  past_cal_json <- jsonlite::toJSON(past_cal, auto_unbox = TRUE)
   past_json <- jsonlite::toJSON(past_site, auto_unbox = TRUE, null = "null", digits = NA)
   past_views <- c("2025-26" = "2025-26", "2024-25" = "2024-25", "2023-24" = "2023-24", "2022-23" = "2022-23",
                   "all" = "All four seasons combined", "vegas3" = "2023-24 to 2025-26 combined (seasons with Vegas)")
@@ -2337,6 +2344,7 @@ if (file.exists(past_file)) {
     "<div class=\"sk-cttl\" style=\"margin-top:12px\">Error as the season progressed</div>",
     "<div class=\"sk-cleg\" id=\"sk-past-leg-a\"></div><div class=\"sk-plot\" id=\"sk-past-a\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
     "<details class=\"sk-more\"><summary>About this chart</summary><p>Error in skins (7-day average) by share of the season played. ",
+    "The date next to the percentage is when this season reaches that share, from the 2026-27 schedule. ",
     "The dashed line marks the point in the table above. The axis stops at 40 skins: early in a season Current pace and BB-Ref miss by more (up to about 70), and the tooltip shows those values. Hover a name in the legend to show only that line in colour.</p></details>",
     "<div class=\"sk-cttl\" style=\"margin-top:12px\">Ranking as the season progressed</div>",
     "<div class=\"sk-cleg\" id=\"sk-past-leg-b\"></div><div class=\"sk-plot\" id=\"sk-past-b\"><div class=\"sk-empty\">Charts need JavaScript.</div></div>",
@@ -2354,7 +2362,8 @@ if (file.exists(past_file)) {
     "Weighted avg (2025-26 only) is that season's own weighted average. Current pace is each player's skins rate so far times 82 games per team. ",
     "numberFire, FiveThirtyEight and Pythagorean show only in the seasons they were tracked. Season share is team games played out of all teams x 82. ",
     "Made by <code>analysis/past_accuracy/accuracy_by_stage.py</code>.</p></details>",
-    "</div><script type=\"application/json\" id=\"sk-past-data\">", past_json, "</script>")
+    "</div><script type=\"application/json\" id=\"sk-past-data\">", past_json, "</script>",
+    "<script type=\"application/json\" id=\"sk-past-cal\">", past_cal_json, "</script>")
 }
 ```
 
@@ -2895,7 +2904,14 @@ raw_html(
       q[0].addEventListener("pointerleave", function () { foc(null); });
     });
     var xt = [0, 20, 40, 60, 80, 100].map(function (p) { return [p, p + "%"]; });
-    var tipTitle = function (p) { return p.toFixed(1) + "% of the season"; };
+    // this season's date at the same share: the first game day whose games bring the schedule to it (within rounding)
+    var calEl = document.getElementById("sk-past-cal"), CAL = calEl ? JSON.parse(calEl.textContent) : {}, cd = A(CAL.d || []), cp = A(CAL.p || []);
+    var sameDay = function (p) {
+      if (!cd.length) return "";
+      for (var i = 0; i < cp.length - 1 && cp[i] < p - 0.05; i++) {}
+      return " &middot; " + dayLbl(dayN(cd[i]));
+    };
+    var tipTitle = function (p) { return p.toFixed(1) + "% of the season" + sameDay(p); };
     var fold = pa1.closest("details");
     function draw() {
       if (fold && !fold.open) return;
