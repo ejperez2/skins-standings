@@ -275,17 +275,20 @@ colorblind_colors <- c(
 # (held-out RMSE 14.6 skins vs 13.0 for equal weights) and Vegas was the weakest single source in fifths 1-2, so the
 # fitted weights are close to equal. Each row applies at its fifth's midpoint and the weights blend linearly in between,
 # so the projection never jumps at a boundary. Missing sources are re-weighted away. Until 2026-11-25: Vegas 40 / 20 / 20 / 20.
+# Since 2026-12-30 Kalshi takes half of the fitted Vegas weight at every stage: two readings of the betting market, equally
+# accurate this season, so a stale or frozen Vegas feed moves the blend less. Kalshi itself has no past seasons to fit on.
 STAGE_WEIGHTS <- rbind(
-  c(vegas = 0.25, tr = 0.25, espn = 0.25, cbs = 0.25),   # fifth 1: games 0-16.4 (free fit TR 50 / ESPN 50)
-  c(vegas = 0.25, tr = 0.25, espn = 0.25, cbs = 0.25),   # fifth 2: 16.4-32.8   (free fit TR 60 / CBS 40)
-  c(vegas = 0.25, tr = 0.25, espn = 0.25, cbs = 0.25),   # fifth 3: 32.8-49.2   (free fit Vegas 45 / TR 5 / CBS 50)
-  c(vegas = 0.25, tr = 0.25, espn = 0.25, cbs = 0.25),   # fifth 4: 49.2-65.6   (free fit Vegas 10 / TR 70 / CBS 20)
-  c(vegas = 0.20, tr = 0.25, espn = 0.30, cbs = 0.25))   # fifth 5: 65.6-82     (free fit ESPN 100)
+  c(vegas = 0.125, kalshi = 0.125, tr = 0.25, espn = 0.25, cbs = 0.25),   # fifth 1: games 0-16.4 (free fit TR 50 / ESPN 50)
+  c(vegas = 0.125, kalshi = 0.125, tr = 0.25, espn = 0.25, cbs = 0.25),   # fifth 2: 16.4-32.8   (free fit TR 60 / CBS 40)
+  c(vegas = 0.125, kalshi = 0.125, tr = 0.25, espn = 0.25, cbs = 0.25),   # fifth 3: 32.8-49.2   (free fit Vegas 45 / TR 5 / CBS 50)
+  c(vegas = 0.125, kalshi = 0.125, tr = 0.25, espn = 0.25, cbs = 0.25),   # fifth 4: 49.2-65.6   (free fit Vegas 10 / TR 70 / CBS 20)
+  c(vegas = 0.10, kalshi = 0.10, tr = 0.25, espn = 0.30, cbs = 0.25))   # fifth 5: 65.6-82     (free fit ESPN 100)
 stage_weights_at <- function(games_per_team) {
   mid <- (seq_len(nrow(STAGE_WEIGHTS)) - 0.5) * 82 / nrow(STAGE_WEIGHTS)
   w <- apply(STAGE_WEIGHTS, 2, function(col) approx(mid, col, xout = games_per_team, rule = 2)$y)
   w / sum(w)
 }
+wt_pct <- function(k) format(round(100 * WEIGHTS[[k]], 1), trim = TRUE)   # "12.5", "25"
 WEIGHTS <- stage_weights_at(0)   # set again from the standings once they load (season_total_games)
 
 # Create Draft Data Frame FIRST (needed for W/L picks)
@@ -756,7 +759,7 @@ bayes_proj <- safe_scrape("bayesRatings", {
   parse_bayes(read_html(resp_bayes))
 }, empty = tibble(team = character(), bayes_proj_w = numeric()))
 
-# L: Kalshi projected wins - tracked and graded, NOT in the weighted average (shown since Dec 27, 2026)
+# L: Kalshi projected wins - in the weighted average since Dec 30, 2026 (half of the old Vegas weight); shown since Dec 27, 2026
 # Projection = the win total the market gives a 50% chance of beating, like a sportsbook line: bid/ask midpoints of the "N+ wins"
 # markets on a normal scale, interpolated between the two thresholds around 50% ("N+ wins" = N - 0.5). Quotes more than
 # KALSHI_MAX_SPREAD points wide are saved but not used; a team without a usable quote on each side of 50% gets NA.
@@ -1033,7 +1036,7 @@ df_final_projections <- all_teams %>%
     # Opta (The Analyst): tracked only, not in the weighted average
     opta_skins = if_else(skins_pick == "W", opta_proj_w, 82 - opta_proj_w),
     
-    # DARKO, Dunks & Threes, Crafted NBA, bayesRatings and Kalshi: tracked only, not in the weighted average
+    # DARKO, Dunks & Threes, Crafted NBA and bayesRatings: tracked only, not in the weighted average (Kalshi is, since Dec 30, 2026)
     darko_skins = if_else(skins_pick == "W", darko_proj_w, 82 - darko_proj_w),
     dnt_skins = if_else(skins_pick == "W", dnt_proj_w, 82 - dnt_proj_w),
     crafted_skins = if_else(skins_pick == "W", crafted_proj_w, 82 - crafted_proj_w),
@@ -1043,11 +1046,11 @@ df_final_projections <- all_teams %>%
     # Calculate weighted average using skins (which now correctly apply draft picks)
     # Updated formula to include Basketball Reference
     # Early-season weights; if a source is missing, re-weight across the sources that are available
-    wa_weight = WEIGHTS[["vegas"]] * (!is.na(vegas_consensus)) + WEIGHTS[["tr"]] * (!is.na(tr_skins)) +
+    wa_weight = WEIGHTS[["vegas"]] * (!is.na(vegas_consensus)) + WEIGHTS[["kalshi"]] * (!is.na(kalshi_skins)) + WEIGHTS[["tr"]] * (!is.na(tr_skins)) +
       WEIGHTS[["espn"]] * (!is.na(espn_skins)) + WEIGHTS[["cbs"]] * (!is.na(cbs_skins)),
     weighted_average = if_else(
       wa_weight > 0,
-      (coalesce(vegas_consensus * WEIGHTS[["vegas"]], 0) + coalesce(tr_skins * WEIGHTS[["tr"]], 0) +
+      (coalesce(vegas_consensus * WEIGHTS[["vegas"]], 0) + coalesce(kalshi_skins * WEIGHTS[["kalshi"]], 0) + coalesce(tr_skins * WEIGHTS[["tr"]], 0) +
          coalesce(espn_skins * WEIGHTS[["espn"]], 0) + coalesce(cbs_skins * WEIGHTS[["cbs"]], 0)) / wa_weight,
       NA_real_
     ),
@@ -1162,7 +1165,7 @@ talent_fade <- function(left) {
   left <- pmin(pmax(left, 0), 82)
   (left / 82) * approx(c(0, 10, 30, 40, 82), c(1, 0.92, 0.92, 0.80, 0.80), xout = 82 - left)$y
 }
-MODEL_VERSION <- "2026-11-25 best guess default (7.2, 0.15) + stage weights + schedule sim + history fade + refit caps 25% (talent, rho) + split ties"   # bump when the simulation changes; saved with every forecast
+MODEL_VERSION <- "2026-12-30 best guess default (7.2, 0.15) + stage weights with Kalshi (half of Vegas) + schedule sim + history fade + refit caps 25% (talent, rho) + split ties"   # bump when the simulation changes; saved with every forecast
                                                                        # (" [league-total fallback]" is appended on days the schedule was unusable)
 LEAGUE_WINS <- 30 * 41    # every simulated season is conditioned to this league total (one win and one loss per game)
 N_SIMS <- 10000
@@ -1611,11 +1614,12 @@ raw_html(
   "<dt>Skins % 2023-26</dt><dd><b>58%, 62%, 59%, 59%</b></dd>",
   "<dt>Winner's skins %</dt><dd><b>61%, 68%, 65%, 66%</b> (6-player leagues; with 3 players each roster is a third of the league, so expect this year's winner to finish with a lower %)</dd>",
   "<dt>Skins % projection</dt><dd>Each team's current skins % &times; 82, added up: where a player finishes if every team keeps its current rate.</dd>",
-  sprintf("<dt>Weighted avg</dt><dd>Now Vegas %.0f%%, TR %.0f%%, ESPN %.0f%%, CBS %.0f%%. The weights are set for each fifth of the season from how accurate each source was in that fifth of the last three seasons, pulled toward equal weights because three seasons are too few to trust bigger differences; they turned out close to equal at every stage. A missing source is re-weighted away. A team with no sportsbook line that day keeps its previous day's Vegas line.%s</dd>",
-          100 * WEIGHTS[["vegas"]], 100 * WEIGHTS[["tr"]], 100 * WEIGHTS[["espn"]], 100 * WEIGHTS[["cbs"]],
+  sprintf("<dt>Weighted avg</dt><dd>Now Vegas %s%%, Kalshi %s%%, TR %s%%, ESPN %s%%, CBS %s%%. The weights are set for each fifth of the season from how accurate each source was in that fifth of the last three seasons, pulled toward equal weights because three seasons are too few to trust bigger differences; they turned out close to equal at every stage. Since Dec 30, Kalshi takes half of the Vegas weight, so a stale sportsbook feed matters less. A missing source is re-weighted away. A team with no sportsbook line that day keeps its previous day's Vegas line.%s</dd>",
+          wt_pct("vegas"), wt_pct("kalshi"), wt_pct("tr"), wt_pct("espn"), wt_pct("cbs"),
           if (vegas_frozen) sprintf(" <b>No Vegas line has moved in %d+ days (stale feed), so Vegas is left out until lines update.</b>", VEGAS_FREEZE_DAYS)
           else if (vegas_carried > 0) sprintf(" Today %d team(s) use the previous day's line.", vegas_carried) else ""),
-  "<dt>BB-Ref, Opta, DARKO, D&amp;T, Crafted, bayesRatings, Kalshi</dt><dd>Shown and graded for accuracy but not in the weighted average. Opta (The Analyst), DARKO, Dunks &amp; Threes, Crafted NBA, bayesRatings (added Dec 25) and Kalshi (added Dec 27, earlier days rebuilt from its public price history) are on trial in 2026-27 and may join the blend next season if they prove accurate. Kalshi is a prediction market: its number is the win total its prices give a 50% chance of beating, so like Vegas it is a betting market, not a model.</dd>",
+  "<dt>BB-Ref, Opta, DARKO, D&amp;T, Crafted, bayesRatings</dt><dd>Shown and graded for accuracy but not in the weighted average. Opta (The Analyst), DARKO, Dunks &amp; Threes, Crafted NBA, and bayesRatings (added Dec 25) are on trial in 2026-27 and may join the blend next season if they prove accurate.</dd>",
+  "<dt>Kalshi</dt><dd>Added Dec 27 (earlier days rebuilt from its public price history) and in the weighted average since Dec 30. It is a prediction market: its number is the win total its prices give a 50% chance of beating, so like Vegas it is a betting market, not a model.</dd>",
   sprintf(paste0("<dt>Chance to win</dt><dd>%s simulated seasons around the weighted average. It narrows as more games are played. ",
                  "Uncertainty is based on %s. %s The spread combines game-to-game luck in the games left ",
                  "and the chance the projection misjudges the team (currently %.1f wins over a full season, shrinking as games are played); ",
@@ -2047,7 +2051,7 @@ if (is.null(h) || nrow(h) == 0) {
     }
     acc <- tibble(key = names(ACC_SOURCES), Source = unname(ACC_SOURCES),
                   opening = col_for("opening"), common = unname(common_col), last30 = col_for("last30"),
-                  weight = case_when(key %in% names(WEIGHTS) ~ sprintf("%.0f%%", 100 * WEIGHTS[key]),
+                  weight = case_when(key %in% names(WEIGHTS) ~ paste0(format(round(100 * WEIGHTS[key], 1), trim = TRUE, drop0trailing = TRUE), "%"),
                                      TRUE ~ "&ndash;")) %>%
       filter(!(is.na(opening) & is.na(last30) & is.na(common))) %>%
       arrange(coalesce(last30, opening))
@@ -2169,7 +2173,7 @@ if (is.null(h) || nrow(h) == 0) {
       acc_p(paste0("* Not tracked on opening night; graded since its first saved projection (",
                    paste(sprintf("%s: %s", ACC_SOURCES[names(late_start)],
                                  vapply(late_start, function(x) format(x$date, "%b %d"), "")), collapse = "; "),
-                   "). Opta, DARKO, Dunks &amp; Threes, Crafted NBA, bayesRatings and Kalshi are tracked for accuracy only and are not in the weighted average. Kalshi before Dec 27 is rebuilt from its public price history."), 13)
+                   "). Opta, DARKO, Dunks &amp; Threes, Crafted NBA and bayesRatings are tracked for accuracy only and are not in the weighted average. Kalshi joined the weighted average on Dec 30; Kalshi before Dec 27 is rebuilt from its public price history."), 13)
     raw_html("</details>")
 
     # Suggested weights: best mix (10% steps) of EVERY source with a full-league projection, scored from the first snapshot
@@ -2217,7 +2221,7 @@ if (is.null(h) || nrow(h) == 0) {
       grid_miss <- sw[seq_len(ng)]
       best_w <- setNames(grid[which.min(grid_miss), ], cand)
       lbl <- gsub("&", "&amp;", ACC_SOURCES[cand], fixed = TRUE)
-      fmt_w <- function(w) paste(sprintf("%s %.0f%%", lbl[w > 0], 100 * w[w > 0]), collapse = ", ")
+      fmt_w <- function(w) paste(sprintf("%s %s%%", lbl[w > 0], format(round(100 * w[w > 0], 1), trim = TRUE, drop0trailing = TRUE)), collapse = ", ")
       acc_p(sprintf(paste0("<b>Suggested weights</b> (best fit across %d sources, bayesRatings left out as too new, graded since %s, about %.0f games per team): %s &mdash; ",
                            "miss %.2f vs %.2f for the Weighted Average (current weights: %s) and %.2f averaging all %d equally. ",
                            "Scored the same way as the Gap to best column (root-mean-square miss, averaging every daily projection since %s), ",

@@ -1,6 +1,6 @@
 # Chance to Win: model specification
 
-Current as of `MODEL_VERSION` "2026-11-25 best guess default (7.2, 0.15) + stage weights + schedule sim + history fade + refit caps 25% (talent, rho) + split ties".
+Current as of `MODEL_VERSION` "2026-12-30 best guess default (7.2, 0.15) + stage weights with Kalshi (half of Vegas) + schedule sim + history fade + refit caps 25% (talent, rho) + split ties".
 Code: Step 5.5 of `index.qmd`. Evidence for every choice: `analysis/win_prob_backtest_2026-11-07.md`,
 `analysis/scrutiny_2026-11-15.md` (24 seasons), `analysis/fpp_review_2026-11-25.md` (checked against a forecasting textbook) and the README section "Chance to Win and Likely Range".
 
@@ -17,7 +17,7 @@ around the weighted-average projection and turns it into skins outcomes for this
 |---|---|---|
 | *Wᵢ, Lᵢ* | team *i*'s current record | ESPN standings (JSON feed and HTML page; whichever has more games) |
 | *nᵢ* | games left, 82 − *Wᵢ* − *Lᵢ* | |
-| *Pᵢ* | projected final wins: weighted average of Vegas / TeamRankings / ESPN BPI / CBS with weights set per fifth of the season (`STAGE_WEIGHTS`; fit on 2023-26 accuracy in each fifth, shrunk toward equal by held-out seasons, so 25 each through game 57 and 20 / 25 / 30 / 25 by game 74; linear between fifth midpoints; Vegas 40 / 20 / 20 / 20 until 2026-11-25), re-normalised over available sources, clipped to [*Wᵢ*, *Wᵢ* + *nᵢ*]. Vegas is left out when no line has moved for 3 days; a missing line is carried at most 5 days | `WEIGHTS`, `VEGAS_FREEZE_DAYS`, `VEGAS_MAX_CARRY_DAYS` |
+| *Pᵢ* | projected final wins: weighted average of Vegas / Kalshi / TeamRankings / ESPN BPI / CBS (since 2026-12-30 Kalshi has half of the Vegas weight given here) with weights set per fifth of the season (`STAGE_WEIGHTS`; fit on 2023-26 accuracy in each fifth, shrunk toward equal by held-out seasons, so 25 each through game 57 and 20 / 25 / 30 / 25 by game 74; linear between fifth midpoints; Vegas 40 / 20 / 20 / 20 until 2026-11-25), re-normalised over available sources, clipped to [*Wᵢ*, *Wᵢ* + *nᵢ*]. Vegas is left out when no line has moved for 3 days; a missing line is carried at most 5 days | `WEIGHTS`, `VEGAS_FREEZE_DAYS`, `VEGAS_MAX_CARRY_DAYS` |
 | owner(*i*), side*ᵢ* | drafting player; +1 for a W pick, −1 for an L pick | `draft_data` |
 | games *g* = (home, away) | remaining regular-season schedule (NBA Cup final excluded) | ESPN scoreboard, one request per month |
 | *uᵢ* | team-games not yet scheduled (normally the 2 NBA Cup games per team until December) = *nᵢ* − listed games | |
