@@ -152,7 +152,7 @@ Charts: make playoffs and worst record (both sites, with a source toggle), make 
 Kalshi's draft-lottery series had no open 2027 markets on Nov 24, 2026; add them when they appear. Kalshi can return HTTP 429 under load, so requests retry with a pause.
 
 #### Kalshi projected wins
-Kalshi's win-total markets for all 30 teams are a listed source since Dec 27, 2026: shown everywhere the other sources are, graded, and part of Source avg and Max, and since Dec 30, 2026 of the weighted average (half of the old Vegas weight). They are fetched in Step 2 and the Bulls & Mavs chart
+Kalshi's win-total markets for all 30 teams are a listed source since Dec 27, 2026: shown everywhere the other sources are, graded, and part of Source avg and Max, but not of the weighted average. They are fetched in Step 2 and the Bulls & Mavs chart
 reuses the same download, so this adds no requests. If Kalshi refuses (HTTP 429), the last saved projection is used, up to 2 days old, and
 nothing new is saved. `kalshi` is the column in `standings_history.csv` and `team_projection_history.csv` (its Dec 27 snapshot was
 backfilled from that afternoon's prices, with every team's record unchanged since the morning).
@@ -571,13 +571,8 @@ pct_projected = skins_pct × 82
 - **Player level**: Sum of all 5 team projections (not pace × 82)
 - Example: If a team is 10-2 (83.3%), % Projected = 68.3 skins
 
-### 5. Weighted Average ⭐ UPDATED (2026-12-30: Kalshi takes half of the Vegas weight)
-**Since 2026-12-30** Vegas's weight is split evenly with Kalshi: 12.5 / 12.5 / 25 / 25 / 25 (Vegas / Kalshi / TR / ESPN / CBS) through
-fifth 4 and 10 / 10 / 25 / 30 / 25 in fifth 5. Two readings of the betting market, equally accurate this season, so a stale or frozen
-Vegas feed moves the blend less. Earlier saved days are left as published. In the table and fits below, "Vegas" is that shared weight:
-Kalshi has no past seasons to fit on.
-
-`STAGE_WEIGHTS` near the top of `index.qmd` holds one row of Vegas / Kalshi / TR / ESPN / CBS weights per fifth of the season
+### 5. Weighted Average ⭐ UPDATED (2026-11-25: weights by fifth of the season)
+`STAGE_WEIGHTS` near the top of `index.qmd` holds one row of Vegas / TR / ESPN / CBS weights per fifth of the season
 (16.4 games per team each); `WEIGHTS` is set from it every run by league-average games played, blending linearly
 between fifth midpoints. Sources missing for a team are re-weighted away.
 
