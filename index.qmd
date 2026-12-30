@@ -773,8 +773,32 @@ kalshi_get <- function(series) {
   stop("Kalshi rate limit")
 }
 KALSHI_MAX_SPREAD <- 25   # 12 blanked the Clippers and Bucks on Dec 27 (14-15 wide); empty markets are 100 wide
-kalshi_median <- function(line, bid, ask) {
-  ok <- !is.na(line) & !is.na(bid) & !is.na(ask) & ask > 0 & ask - bid <= KALSHI_MAX_SPREAD
+# Steadier reading (since Dec 30, 2026): in a thin market a contract's quote widens and narrows from day to day, so the set of usable
+# contracts, and with it the projection, jumped without any news. A quote wider than KALSHI_TIGHT_SPREAD is replaced by that
+# contract's last tight price, up to KALSHI_HOLD_DAYS old and kept inside today's bid and ask. Contracts with neither are used
+# (up to KALSHI_MAX_SPREAD) only for a team that can't be read without them. On 2025-26 prices this cut next-day reversals from
+# 42% to 14% of a move; the typical miss barely changed.
+KALSHI_TIGHT_SPREAD <- 10
+KALSHI_HOLD_DAYS <- 10
+kalshi_steady <- function(quotes, day, file = "kalshi_wins_history.csv") {   # quotes: team, line, bid, ask (raw)
+  tryCatch({
+    if (nrow(quotes) == 0 || !file.exists(file)) return(quotes)
+    held <- read.csv(file, stringsAsFactors = FALSE) %>%
+      filter(as.Date(date) <= day, as.Date(date) >= day - KALSHI_HOLD_DAYS, ask > 0, ask - bid <= KALSHI_TIGHT_SPREAD + 1e-9) %>%
+      group_by(team, line) %>% slice_max(date, n = 1, with_ties = FALSE) %>% ungroup() %>% transmute(team, line, held = (bid + ask) / 2)
+    quotes %>% left_join(held, by = c("team", "line")) %>%
+      mutate(use = !is.na(held) & !is.na(bid) & !is.na(ask) & ask > 0 & ask - bid > KALSHI_TIGHT_SPREAD + 1e-9,
+             held = pmin(pmax(held, bid), ask), bid = if_else(use, held, bid), ask = if_else(use, held, ask)) %>%
+      select(-held, -use)
+  }, error = function(e) { message("Kalshi steadier reading skipped: ", conditionMessage(e)); quotes })
+}
+# Read a team from its tight (or held) prices; only if that fails, from every quote up to KALSHI_MAX_SPREAD
+kalshi_read <- function(f, line, bid, ask) {
+  r <- f(line, bid, ask, KALSHI_TIGHT_SPREAD)
+  if (is.null(r) || anyNA(r)) f(line, bid, ask, KALSHI_MAX_SPREAD) else r
+}
+kalshi_median <- function(line, bid, ask, max_spread = KALSHI_MAX_SPREAD) {
+  ok <- !is.na(line) & !is.na(bid) & !is.na(ask) & ask > 0 & ask - bid <= max_spread + 1e-9
   o <- order(line[ok]); x <- line[ok][o] - 0.5
   p <- cummin(((bid[ok] + ask[ok]) / 200)[o])   # the chance of N+ wins can only fall as N rises
   if (length(p) < 2 || p[1] < 0.5 || p[length(p)] >= 0.5) return(NA_real_)
@@ -784,8 +808,8 @@ kalshi_median <- function(line, bid, ask) {
 # Kalshi's whole range for one team (used by the Kalshi view): P(at least N wins), N = 0..83, on the same normal scale. Between
 # thresholds it is interpolated; beyond the outer ones it follows the overall slope. Only quotes with a buyer and a seller,
 # no wider than KALSHI_MAX_SPREAD and priced 2-98% count; fewer than two usable quotes gives NULL.
-kalshi_curve <- function(line, bid, ask) {
-  ok <- !is.na(line) & !is.na(bid) & !is.na(ask) & bid > 0 & ask < 100 & ask - bid <= KALSHI_MAX_SPREAD
+kalshi_curve <- function(line, bid, ask, max_spread = KALSHI_MAX_SPREAD) {
+  ok <- !is.na(line) & !is.na(bid) & !is.na(ask) & bid > 0 & ask < 100 & ask - bid <= max_spread + 1e-9
   o <- order(line[ok]); x <- line[ok][o] - 0.5; p <- cummin(((bid[ok] + ask[ok]) / 200)[o])
   use <- p > 0.02 & p < 0.98; x <- x[use]; z <- qnorm(p[use]); m <- length(x)
   if (m < 2) return(NULL)
@@ -821,7 +845,7 @@ kalshi_old_quotes <- function(day) {
 # Each team's curve for the Kalshi view: from today's quotes, else from its newest saved day with usable ones.
 # teams: team, actual_wins, left. Returns named lists of curves and (saved quotes only) updated projected wins.
 kalshi_view_curves <- function(quotes, old, teams) {
-  curve_of <- function(q) kalshi_curve(q$line, q$bid, q$ask)
+  curve_of <- function(q) kalshi_read(kalshi_curve, q$line, q$bid, q$ask)
   curves <- list(); proj <- list()
   for (i in seq_len(nrow(teams))) {
     tm <- teams$team[i]
@@ -848,8 +872,9 @@ kalshi_quotes <- safe_scrape("Kalshi win total quotes", {
   out %>% inner_join(draft_data %>% select(team, abbr), by = "abbr") %>%
     transmute(team, line, bid = round(bid, 3), ask = round(ask, 3), oi)
 }, empty = tibble(team = character(), line = numeric(), bid = numeric(), ask = numeric(), oi = numeric()))
-kalshi_fresh <- kalshi_quotes %>% group_by(team) %>%
-  summarise(kalshi_proj_wins = round(kalshi_median(line, bid, ask), 2), oi = sum(oi, na.rm = TRUE), .groups = "drop")
+kalshi_quotes_used <- kalshi_steady(kalshi_quotes, as.Date(format(Sys.time(), tz = "America/Chicago")))   # raw quotes are what gets saved
+kalshi_fresh <- kalshi_quotes_used %>% group_by(team) %>%
+  summarise(kalshi_proj_wins = round(kalshi_read(kalshi_median, line, bid, ask), 2), oi = sum(oi, na.rm = TRUE), .groups = "drop")
 # Kalshi sometimes refuses requests (HTTP 429): a team with no projection this run uses its last saved one, up to 2 days old
 kalshi_file <- "kalshi_projection_history.csv"
 kalshi_saved <- if (file.exists(kalshi_file)) read.csv(kalshi_file, stringsAsFactors = FALSE) %>%
@@ -859,7 +884,6 @@ kalshi_saved <- if (file.exists(kalshi_file)) read.csv(kalshi_file, stringsAsFac
 kalshi_proj <- draft_data %>% select(team) %>%
   left_join(kalshi_fresh %>% select(team, kalshi_proj_wins), by = "team") %>% left_join(kalshi_saved, by = "team") %>%
   transmute(team, kalshi_proj_w = coalesce(kalshi_proj_wins, saved_w))
-kalshi_quotes_used <- kalshi_quotes %>% select(team, line, bid, ask)   # for the Kalshi view (saved ones fill gaps there)
 
 # --- Step 3: Combine All Projections ---
 

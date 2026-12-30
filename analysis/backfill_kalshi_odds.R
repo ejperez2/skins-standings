@@ -39,7 +39,7 @@ one_day <- function(today) {
     transmute(team, skins_pick, actual_wins = wins, actual_losses = losses,
               weighted_average = if_else(skins_pick == "W", weighted, 82 - weighted), vegas_proj_wins = vegas, kalshi_proj_w = kalshi)
   player_scores <- tibble(player = PLAYERS)
-  kalshi_quotes_used <- quotes %>% filter(date == as.character(today)) %>% select(-date)
+  kalshi_quotes_used <- quotes %>% filter(date == as.character(today)) %>% select(-date) %>% kalshi_steady(today)   # saved quotes start Dec 27, so earlier days are read as they are
   remaining_games <- nba_schedule %>% filter(date_et >= today)
   eval(parse(text = refit)); eval(parse(text = sim))
   if (is.null(uncertainty_kalshi)) return(NULL)

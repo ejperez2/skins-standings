@@ -160,8 +160,11 @@ Oct 20 - Dec 26 in both files was rebuilt on Dec 28 from Kalshi's daily price hi
 midnight Eastern, so nothing after the morning snapshot leaks in. It is within 0.2-0.35 wins per team of the recorded values on the two days with
 both. One missing value (Dec 21) uses the previous day's. Source avg, Max and win probabilities for those days are left as published.
 - `kalshi_projection_history.csv`: one projection per team, with its record at the time. The projection is the win total the market gives a
-  50% chance of beating (like a sportsbook line), interpolated between the two "N+ wins" thresholds around 50%. Quotes over 25 points wide
-  are ignored; a team with no usable quote on each side of 50% is not saved that run (an earlier one that day is kept). `oi` = open interest in contracts, all thresholds.
+  50% chance of beating (like a sportsbook line), interpolated between the two "N+ wins" thresholds around 50%. Since Dec 30, 2026 a
+  quote over 10 points wide is replaced by that contract's last tight price (up to 10 days old, kept inside today's bid and ask), because contracts
+  dropping in and out of use made the projection jump in thin markets (`kalshi_steady`; on 2025-26 prices, next-day reversals fell from 42% to 14% of a
+  move and the typical miss barely changed). Quotes of 10-25 points with no tight price to fall back on are used only if the team can't be read
+  without them; wider ones are ignored. Earlier days keep the old reading, which was close to identical in this season's busier markets; a team with no usable quote on each side of 50% is not saved that run (an earlier one that day is kept). `oi` = open interest in contracts, all thresholds.
 - `kalshi_wins_history.csv`: every threshold's raw bid, ask and open interest, so projections can be rebuilt with another method.
 
 Kalshi traders can see the sportsbook lines, so treat it as a second market reading, not a fully independent source.
