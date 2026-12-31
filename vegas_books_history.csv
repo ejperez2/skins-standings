@@ -1243,7 +1243,7 @@
 2026-12-31,"Cleveland Cavaliers","mgm",42.5,-120,100
 2026-12-31,"Cleveland Cavaliers","thescore",42.5,-125,-105
 2026-12-31,"Dallas Mavericks","betrivers",44.5,-121,-110
-2026-12-31,"Dallas Mavericks","caesars",44.5,-135,110
+2026-12-31,"Dallas Mavericks","caesars",44.5,-135,NA
 2026-12-31,"Dallas Mavericks","mgm",44.5,-125,105
 2026-12-31,"Dallas Mavericks","thescore",44.5,-125,-105
 2026-12-31,"Denver Nuggets","betrivers",49.5,-148,110
@@ -1260,8 +1260,8 @@
 2026-12-31,"Golden State Warriors","mgm",42.5,-130,105
 2026-12-31,"Golden State Warriors","thescore",44.5,105,-135
 2026-12-31,"Houston Rockets","betrivers",55.5,100,-132
-2026-12-31,"Houston Rockets","mgm",57.5,100,-130
-2026-12-31,"Houston Rockets","thescore",57.5,100,-130
+2026-12-31,"Houston Rockets","mgm",55.5,100,-120
+2026-12-31,"Houston Rockets","thescore",55.5,-110,-120
 2026-12-31,"Indiana Pacers","betrivers",38.5,-110,-121
 2026-12-31,"Indiana Pacers","caesars",38.5,-110,-110
 2026-12-31,"Indiana Pacers","mgm",38.5,-110,-110

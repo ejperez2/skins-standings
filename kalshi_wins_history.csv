@@ -1250,7 +1250,7 @@
 "2026-12-31","Atlanta Hawks",20,97,100,10
 "2026-12-31","Atlanta Hawks",25,97,100,5
 "2026-12-31","Atlanta Hawks",30,96,100,60.39
-"2026-12-31","Atlanta Hawks",35,96,99,802.53
+"2026-12-31","Atlanta Hawks",35,95,99,802.54
 "2026-12-31","Atlanta Hawks",40,88,89,4000.36
 "2026-12-31","Atlanta Hawks",45,57,60,11337.04
 "2026-12-31","Atlanta Hawks",50,24,27,8967.66
@@ -1265,12 +1265,12 @@
 "2026-12-31","Boston Celtics",45,95,100,1228.61
 "2026-12-31","Boston Celtics",50,95,98,14928.43
 "2026-12-31","Boston Celtics",55,77,79,20745.46
-"2026-12-31","Boston Celtics",60,42,44,16450.71
+"2026-12-31","Boston Celtics",60,42,45,16450.71
 "2026-12-31","Boston Celtics",65,11,13,7622.94
 "2026-12-31","Brooklyn Nets",10,0,100,0
 "2026-12-31","Brooklyn Nets",15,96,100,846.98
 "2026-12-31","Brooklyn Nets",20,95,100,5585.08
-"2026-12-31","Brooklyn Nets",25,78,79,22977.67
+"2026-12-31","Brooklyn Nets",25,78,79,22978.67
 "2026-12-31","Brooklyn Nets",30,39,41,23670.42
 "2026-12-31","Brooklyn Nets",35,15,18,3142.91
 "2026-12-31","Brooklyn Nets",40,0,6,3716.54
@@ -1280,8 +1280,8 @@
 "2026-12-31","Brooklyn Nets",60,0,1,5.61
 "2026-12-31","Charlotte Hornets",20,96,100,1428
 "2026-12-31","Charlotte Hornets",25,95,97,1888.9
-"2026-12-31","Charlotte Hornets",30,88,90,7422.2
-"2026-12-31","Charlotte Hornets",35,59,63,8483.03
+"2026-12-31","Charlotte Hornets",30,86,90,7423.2
+"2026-12-31","Charlotte Hornets",35,59,63,8484.03
 "2026-12-31","Charlotte Hornets",40,26,28,16720.61
 "2026-12-31","Charlotte Hornets",45,9,11,4412.25
 "2026-12-31","Charlotte Hornets",50,2,5,2117.88
@@ -1292,7 +1292,7 @@
 "2026-12-31","Chicago Bulls",20,96,100,538.99
 "2026-12-31","Chicago Bulls",25,95,100,8533.91
 "2026-12-31","Chicago Bulls",30,73,74,16765.35
-"2026-12-31","Chicago Bulls",35,37,42,20934.33
+"2026-12-31","Chicago Bulls",35,37,41,20938.3
 "2026-12-31","Chicago Bulls",40,10,16,12912.46
 "2026-12-31","Chicago Bulls",45,0,6,1019.02
 "2026-12-31","Chicago Bulls",50,0,4,439.44
@@ -1303,19 +1303,19 @@
 "2026-12-31","Cleveland Cavaliers",25,96,100,0
 "2026-12-31","Cleveland Cavaliers",30,95,100,1579.36
 "2026-12-31","Cleveland Cavaliers",35,88,89,1978.07
-"2026-12-31","Cleveland Cavaliers",40,64,67,7559.23
+"2026-12-31","Cleveland Cavaliers",40,64,67,7560.23
 "2026-12-31","Cleveland Cavaliers",45,27,28,7322.85
 "2026-12-31","Cleveland Cavaliers",50,8,11,12766.22
-"2026-12-31","Cleveland Cavaliers",55,0,3,1922.54
+"2026-12-31","Cleveland Cavaliers",55,0,2,1922.54
 "2026-12-31","Cleveland Cavaliers",60,0,4,1120.6
 "2026-12-31","Cleveland Cavaliers",65,0,100,0
 "2026-12-31","Dallas Mavericks",15,0,100,15.09
-"2026-12-31","Dallas Mavericks",20,99,100,11.34
+"2026-12-31","Dallas Mavericks",20,0,100,11.34
 "2026-12-31","Dallas Mavericks",25,98,100,3527.81
 "2026-12-31","Dallas Mavericks",30,97,100,5185.24
-"2026-12-31","Dallas Mavericks",35,94,97,37351.26
-"2026-12-31","Dallas Mavericks",40,84,85,37919.03
-"2026-12-31","Dallas Mavericks",45,57,58,22304.98
+"2026-12-31","Dallas Mavericks",35,95,97,37351.27
+"2026-12-31","Dallas Mavericks",40,83,84,37920.03
+"2026-12-31","Dallas Mavericks",45,54,55,22375.67
 "2026-12-31","Dallas Mavericks",50,36,38,16005.05
 "2026-12-31","Dallas Mavericks",55,8,11,3615.42
 "2026-12-31","Dallas Mavericks",60,0,1,220.5
@@ -1324,19 +1324,19 @@
 "2026-12-31","Denver Nuggets",30,96,100,5.7
 "2026-12-31","Denver Nuggets",35,97,100,165
 "2026-12-31","Denver Nuggets",40,93,97,3443.48
-"2026-12-31","Denver Nuggets",45,78,82,10444.88
+"2026-12-31","Denver Nuggets",45,79,81,10445.88
 "2026-12-31","Denver Nuggets",50,49,50,17892.04
-"2026-12-31","Denver Nuggets",55,15,17,4768.13
+"2026-12-31","Denver Nuggets",55,16,17,4768.13
 "2026-12-31","Denver Nuggets",60,1,6,1012.25
 "2026-12-31","Denver Nuggets",65,0,2,13
 "2026-12-31","Detroit Pistons",20,99,100,20
 "2026-12-31","Detroit Pistons",25,98,100,0
 "2026-12-31","Detroit Pistons",30,96,100,15.2
 "2026-12-31","Detroit Pistons",35,97,100,122.27
-"2026-12-31","Detroit Pistons",40,94,98,1530.78
+"2026-12-31","Detroit Pistons",40,96,98,1530.78
 "2026-12-31","Detroit Pistons",45,85,86,3206.02
-"2026-12-31","Detroit Pistons",50,52,56,17102.39
-"2026-12-31","Detroit Pistons",55,18,22,9511.28
+"2026-12-31","Detroit Pistons",50,52,55,17102.39
+"2026-12-31","Detroit Pistons",55,18,22,9512.27
 "2026-12-31","Detroit Pistons",60,4,7,4706.99
 "2026-12-31","Detroit Pistons",65,0,4,1263
 "2026-12-31","Golden State Warriors",15,0,100,211.37
@@ -1361,9 +1361,9 @@
 "2026-12-31","Houston Rockets",60,12,13,8315.07
 "2026-12-31","Houston Rockets",65,1,4,4323.06
 "2026-12-31","Indiana Pacers",10,0,100,20
-"2026-12-31","Indiana Pacers",15,97,100,32
+"2026-12-31","Indiana Pacers",15,0,100,32
 "2026-12-31","Indiana Pacers",20,96,100,0
-"2026-12-31","Indiana Pacers",25,97,99,2595
+"2026-12-31","Indiana Pacers",25,96,99,2595
 "2026-12-31","Indiana Pacers",30,93,99,3221.27
 "2026-12-31","Indiana Pacers",35,79,81,4125.25
 "2026-12-31","Indiana Pacers",40,41,44,7393.4
@@ -1383,7 +1383,7 @@
 "2026-12-31","Los Angeles Clippers",60,0,100,758.15
 "2026-12-31","Los Angeles Clippers",65,0,100,750
 "2026-12-31","Los Angeles Lakers",20,0,100,615.37
-"2026-12-31","Los Angeles Lakers",25,99,100,10
+"2026-12-31","Los Angeles Lakers",25,0,100,10
 "2026-12-31","Los Angeles Lakers",30,98,100,52.56
 "2026-12-31","Los Angeles Lakers",35,99,100,1554.83
 "2026-12-31","Los Angeles Lakers",40,97,100,2324.05
@@ -1398,7 +1398,7 @@
 "2026-12-31","Memphis Grizzlies",25,99,100,5226.39
 "2026-12-31","Memphis Grizzlies",30,97,99,12753.28
 "2026-12-31","Memphis Grizzlies",35,94,98,14708.11
-"2026-12-31","Memphis Grizzlies",40,89,92,13030.21
+"2026-12-31","Memphis Grizzlies",40,89,92,13030.22
 "2026-12-31","Memphis Grizzlies",45,58,60,15473.63
 "2026-12-31","Memphis Grizzlies",50,23,26,13917.5
 "2026-12-31","Memphis Grizzlies",55,6,9,2272
@@ -1407,15 +1407,15 @@
 "2026-12-31","Miami Heat",25,98,100,5
 "2026-12-31","Miami Heat",30,97,100,5
 "2026-12-31","Miami Heat",35,95,100,1267.45
-"2026-12-31","Miami Heat",40,91,94,6733.49
+"2026-12-31","Miami Heat",40,91,93,6733.49
 "2026-12-31","Miami Heat",45,69,74,15954.89
 "2026-12-31","Miami Heat",50,34,35,20647.48
 "2026-12-31","Miami Heat",55,10,11,5520.22
 "2026-12-31","Miami Heat",60,0,5,2472.24
 "2026-12-31","Miami Heat",65,0,2,2108.87
-"2026-12-31","Milwaukee Bucks",15,74,79,7405.81
+"2026-12-31","Milwaukee Bucks",15,79,81,7405.83
 "2026-12-31","Milwaukee Bucks",20,42,44,13685.27
-"2026-12-31","Milwaukee Bucks",25,10,14,13944.62
+"2026-12-31","Milwaukee Bucks",25,11,14,13944.62
 "2026-12-31","Milwaukee Bucks",30,2,5,25638.34
 "2026-12-31","Milwaukee Bucks",35,0,3,8906.61
 "2026-12-31","Milwaukee Bucks",40,0,3,5223.08
@@ -1436,9 +1436,9 @@
 "2026-12-31","Minnesota Timberwolves",65,1,4,3469.29
 "2026-12-31","New Orleans Pelicans",15,94,100,2001.56
 "2026-12-31","New Orleans Pelicans",20,75,78,6576.69
-"2026-12-31","New Orleans Pelicans",25,35,38,5102.74
-"2026-12-31","New Orleans Pelicans",30,8,13,21653.89
-"2026-12-31","New Orleans Pelicans",35,2,6,7458.18
+"2026-12-31","New Orleans Pelicans",25,35,37,5107.71
+"2026-12-31","New Orleans Pelicans",30,9,13,21653.9
+"2026-12-31","New Orleans Pelicans",35,3,6,7458.18
 "2026-12-31","New Orleans Pelicans",40,0,3,7220.92
 "2026-12-31","New Orleans Pelicans",45,0,4,1642.36
 "2026-12-31","New Orleans Pelicans",50,0,4,126.92
@@ -1448,8 +1448,8 @@
 "2026-12-31","New York Knicks",30,96,100,60.7
 "2026-12-31","New York Knicks",35,94,100,1
 "2026-12-31","New York Knicks",40,85,90,1618.44
-"2026-12-31","New York Knicks",45,59,64,9890.75
-"2026-12-31","New York Knicks",50,22,23,22566.08
+"2026-12-31","New York Knicks",45,60,64,9877.8
+"2026-12-31","New York Knicks",50,22,23,22567.07
 "2026-12-31","New York Knicks",55,2,5,8325.9
 "2026-12-31","New York Knicks",60,0,3,1026.72
 "2026-12-31","New York Knicks",65,0,4,1051.3
@@ -1458,8 +1458,8 @@
 "2026-12-31","Oklahoma City Thunder",30,96,100,976.01
 "2026-12-31","Oklahoma City Thunder",35,95,100,2775.28
 "2026-12-31","Oklahoma City Thunder",40,87,90,3354.76
-"2026-12-31","Oklahoma City Thunder",45,70,72,10312.79
-"2026-12-31","Oklahoma City Thunder",50,35,36,13593.71
+"2026-12-31","Oklahoma City Thunder",45,70,71,10312.79
+"2026-12-31","Oklahoma City Thunder",50,32,35,13593.71
 "2026-12-31","Oklahoma City Thunder",55,10,11,16225.01
 "2026-12-31","Oklahoma City Thunder",60,1,4,12683.53
 "2026-12-31","Oklahoma City Thunder",65,1,3,7735.39
@@ -1479,8 +1479,8 @@
 "2026-12-31","Philadelphia 76ers",30,97,100,923.77
 "2026-12-31","Philadelphia 76ers",35,96,100,6832.24
 "2026-12-31","Philadelphia 76ers",40,93,95,16572.25
-"2026-12-31","Philadelphia 76ers",45,82,84,25399.44
-"2026-12-31","Philadelphia 76ers",50,51,54,92108.7
+"2026-12-31","Philadelphia 76ers",45,81,82,25399.44
+"2026-12-31","Philadelphia 76ers",50,52,54,92108.7
 "2026-12-31","Philadelphia 76ers",55,17,18,77753.52
 "2026-12-31","Philadelphia 76ers",60,6,7,39605.21
 "2026-12-31","Philadelphia 76ers",65,1,4,16723.61
@@ -1489,7 +1489,7 @@
 "2026-12-31","Phoenix Suns",25,96,100,39
 "2026-12-31","Phoenix Suns",30,93,98,829.86
 "2026-12-31","Phoenix Suns",35,81,82,2493.85
-"2026-12-31","Phoenix Suns",40,49,51,13287.45
+"2026-12-31","Phoenix Suns",40,49,51,13286.46
 "2026-12-31","Phoenix Suns",45,18,21,14732.46
 "2026-12-31","Phoenix Suns",50,2,6,2944.21
 "2026-12-31","Phoenix Suns",55,0,4,314.06
@@ -1500,12 +1500,12 @@
 "2026-12-31","Portland Trail Blazers",30,97,100,921.94
 "2026-12-31","Portland Trail Blazers",35,94,98,802.78
 "2026-12-31","Portland Trail Blazers",40,83,85,15141.69
-"2026-12-31","Portland Trail Blazers",45,58,59,21917.29
+"2026-12-31","Portland Trail Blazers",45,57,59,21917.4
 "2026-12-31","Portland Trail Blazers",50,22,23,19792.89
 "2026-12-31","Portland Trail Blazers",55,1,6,6305.73
 "2026-12-31","Portland Trail Blazers",60,0,4,2409.06
 "2026-12-31","Portland Trail Blazers",65,0,4,663.37
-"2026-12-31","Sacramento Kings",10,89,90,5510.4
+"2026-12-31","Sacramento Kings",10,90,91,5510.4
 "2026-12-31","Sacramento Kings",15,54,56,6588.92
 "2026-12-31","Sacramento Kings",20,21,22,25579.32
 "2026-12-31","Sacramento Kings",25,5,6,42164.16
@@ -1523,16 +1523,16 @@
 "2026-12-31","San Antonio Spurs",45,97,100,38.38
 "2026-12-31","San Antonio Spurs",50,95,96,1060.19
 "2026-12-31","San Antonio Spurs",55,93,94,7740.53
-"2026-12-31","San Antonio Spurs",60,76,79,20722.26
-"2026-12-31","San Antonio Spurs",65,38,39,16893.84
+"2026-12-31","San Antonio Spurs",60,75,79,20722.26
+"2026-12-31","San Antonio Spurs",65,38,39,16829.69
 "2026-12-31","San Antonio Spurs",70,8,10,11364.85
 "2026-12-31","Toronto Raptors",20,99,100,55
 "2026-12-31","Toronto Raptors",25,97,100,5
-"2026-12-31","Toronto Raptors",30,92,94,1749.99
+"2026-12-31","Toronto Raptors",30,92,95,1749.99
 "2026-12-31","Toronto Raptors",35,74,75,3401.97
-"2026-12-31","Toronto Raptors",40,47,49,6442.66
-"2026-12-31","Toronto Raptors",45,16,17,10183.37
-"2026-12-31","Toronto Raptors",50,1,6,9479.26
+"2026-12-31","Toronto Raptors",40,47,49,6443.65
+"2026-12-31","Toronto Raptors",45,16,18,10184.37
+"2026-12-31","Toronto Raptors",50,1,5,9479.26
 "2026-12-31","Toronto Raptors",55,0,4,750.96
 "2026-12-31","Toronto Raptors",60,0,3,76
 "2026-12-31","Toronto Raptors",65,0,100,13
@@ -1550,7 +1550,7 @@
 "2026-12-31","Washington Wizards",10,0,100,70.98
 "2026-12-31","Washington Wizards",15,96,100,212.26
 "2026-12-31","Washington Wizards",20,91,100,4351.76
-"2026-12-31","Washington Wizards",25,62,65,3402.86
+"2026-12-31","Washington Wizards",25,63,65,3402.86
 "2026-12-31","Washington Wizards",30,24,26,16617.05
 "2026-12-31","Washington Wizards",35,6,7,52230.03
 "2026-12-31","Washington Wizards",40,1,5,40798.04
