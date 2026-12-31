@@ -8,6 +8,8 @@ Until then each day kept its last run, often partway through the night's games. 
   run had it (a source added that evening), the day's saved value is kept.
 - If the model changed after tip-off (Nov 7, Nov 25), odds and ranges come from the day's first run of the new model.
 - Source avg is recomputed from the row's sources.
+- bpi_history.csv and market_history.csv (Bulls & Mavs charts) get the same treatment. Nothing in them was recalculated
+  later, so each day simply takes its last pre-game copy; a measure first saved after tip-off that day is kept.
 Needs full git history (git fetch --unshallow). Usage: python3 analysis/pregame_history.py [--write]
 """
 import csv, io, json, subprocess, sys, urllib.request
@@ -53,6 +55,43 @@ def tipoffs():
             d = t.astimezone(ZoneInfo("America/New_York")).date().isoformat()
             tip[d] = min(t, tip.get(d, t))
     return tip
+
+
+def simple(f, keys, whole):
+    """Swap each past day's rows for their last pre-game copy, token by token so the file's quoting is untouched.
+    whole: take the row as it was, blanks included (a market with no bid); otherwise a blank keeps the saved value."""
+    def split(text):
+        head, *body = [line.split(",") for line in text.splitlines()]
+        return [h.strip('"') for h in head], body
+    head, body = split(open(f, newline="").read())
+    ix = [head.index(k) for k in keys]
+    pre = {}
+    for line in git("log", "--reverse", "--format=%H %cI", "--", f).splitlines():
+        h, c = line.split()
+        c = datetime.fromisoformat(c)
+        d = c.astimezone(ZoneInfo("America/Chicago")).date().isoformat()
+        if d <= LAST and d in tip and c < tip[d]:
+            hd, b = split(git("show", f"{h}:{f}"))
+            pre[d] = {tuple(r[hd.index(k)].strip('"') for k in keys): dict(zip(hd, r))
+                      for r in b if r[hd.index("date")].strip('"') == d}
+    days, n = set(), 0
+    for r in body:
+        key = tuple(r[i].strip('"') for i in ix)
+        if key[0] not in pre:
+            continue
+        if key not in pre[key[0]]:
+            print("  no pre-game copy, kept:", *key)
+            continue
+        for i, k in enumerate(head):
+            new = pre[key[0]][key].get(k)
+            if i not in ix and new is not None and (whole or new not in ("", "NA")) and new != r[i]:
+                r[i] = new
+                n += 1
+                days.add(key[0])
+    print(f"{f}: {n} values on {len(days)} days changed, of {len({r[ix[0]] for r in body})} days")
+    if "--write" in sys.argv:
+        head = [f'"{h}"' for h in head]
+        open(f, "w", newline="").write("\n".join(",".join(r) for r in [head] + body) + "\n")
 
 
 def versions():
@@ -113,6 +152,8 @@ for o, n in changed:
     if o["player"] == "Eristeo":
         s = lambda x: f"{x['actual_skins']:>3} {num(x['weighted_average']):6.1f} avg {num(x['projection_average']):6.1f} best {num(x['win_prob_best']) or 0:.3f}"
         print(n["date"], s(o), "->", s(n))
-print(len(changed), "rows changed")
+print(F + ":", len(changed), "rows changed")
+simple("bpi_history.csv", ("date", "team"), whole=False)
+simple("market_history.csv", ("date", "source", "market", "team", "line"), whole=True)
 if "--write" in sys.argv:
     open(F, "w", newline="").write(dump(rows))

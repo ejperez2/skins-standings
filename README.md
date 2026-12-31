@@ -145,7 +145,7 @@ from the archive (`archive/history/player_snapshots_2022-25.csv`, `archive/2025-
 
 ### Bulls & Mavs prediction markets
 A second chart (fold "Bulls & Mavs: prediction markets") plots Polymarket and Kalshi prices, saved to `market_history.csv` on every render (scheduled runs and
-"Refresh now"; the latest run of each Central date wins; a source that fails keeps what it saved earlier that day). Both APIs are free and keyless:
+"Refresh now") until the day's first NBA game tips off, so each past day shows its last pre-game prices (today's point stays live; a source that fails keeps what it saved earlier that day). Both APIs are free and keyless:
 Polymarket's Gamma API (`/events?tag_id=745`, events matched by title, `liquidityNum` = dollars of liquidity) and Kalshi's public market-data API
 (series `KXNBAPLAYOFF`, `KXNBARECORD` worst, `KXNBASEEDOU` seed #10, `KXNBAWINS` win thresholds; price = bid/ask midpoint, `liq` = open interest in contracts).
 Charts: make playoffs and worst record (both sites, with a source toggle), make play-in and 1st pick (Polymarket), seed #10 or better and win thresholds (Kalshi).
@@ -170,8 +170,8 @@ both. One missing value (Dec 21) uses the previous day's. Source avg, Max and wi
 Kalshi traders can see the sportsbook lines, so treat it as a second market reading, not a fully independent source.
 
 ### Bulls & Mavs odds trends
-A chart of the Bulls' and Mavericks' odds over time, saved once a day to `bpi_history.csv` (the latest run of each Central
-date wins). ESPN BPI supplies playoff %, play-in %, projected seed, projected draft slot and 1st-pick %. Basketball-Reference's
+A chart of the Bulls' and Mavericks' odds over time, saved once a day to `bpi_history.csv` (the last run before
+that day's first NBA game; today's point stays live. Both files were rebuilt this way on Dec 31, 2026). ESPN BPI supplies playoff %, play-in %, projected seed, projected draft slot and 1st-pick %. Basketball-Reference's
 [projected draft order](https://www.basketball-reference.com/friv/proj_draft.html) (first table, read by column position)
 supplies the chance of two lottery balls, three lottery balls and a bottom-3 record (`ball2`, `ball3`, `bottom3`; a blank cell
 means 0%). If one source fails on a run, the other's numbers are still saved and anything already saved for that day is kept.

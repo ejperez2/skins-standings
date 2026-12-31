@@ -2602,7 +2602,7 @@ raw_html(
 ```
 
 ```{r bpi-trends, echo=FALSE, results='asis', warning=FALSE, message=FALSE}
-# Chicago Bulls and Dallas Mavericks, saved once a day (the latest run of each Chicago date wins) so the trend can be charted.
+# Chicago Bulls and Dallas Mavericks, saved once a day (the last run before that day's first NBA game) so the trend can be charted.
 # ESPN BPI: playoff %, play-in %, projected seed, projected draft slot, 1st-pick %.
 # Basketball-Reference's projected draft page: chance of two lottery balls, three lottery balls and a bottom-3 record.
 # Neither site keeps history, so each measure's chart starts with its first saved day (ball2/ball3/bottom3: 2026-11-17 on).
@@ -2662,7 +2662,13 @@ if (!is.null(bpi_today) && nrow(bpi_today) > 0) {
   for (cn in bpi_cols) bpi_today[[cn]] <- coalesce(bpi_today[[cn]], prev[[cn]][match(bpi_today$team, prev$team)])
   bpi_today <- bpi_today %>% mutate(date = as.character(today), .before = 1) %>% select(date, team, all_of(bpi_cols))
   bpi_hist <- bind_rows(bpi_hist %>% filter(!(date == as.character(today) & team %in% bpi_today$team)), bpi_today) %>% arrange(date, team)
-  write.csv(bpi_hist, bpi_file, row.names = FALSE)
+  # Once a game has tipped off, the file keeps the day's pre-game numbers (only gaps are filled); the chart's today point stays live
+  bpi_save <- bpi_hist
+  if (games_started_today && nrow(prev) > 0) {
+    i <- which(bpi_save$date == as.character(today))
+    for (cn in bpi_cols) bpi_save[[cn]][i] <- coalesce(prev[[cn]][match(bpi_save$team[i], prev$team)], bpi_save[[cn]][i])
+  }
+  write.csv(bpi_save, bpi_file, row.names = FALSE)
 }
 bpi_json <- jsonlite::toJSON(list(teams = BPI_TEAMS, rows = bpi_hist), dataframe = "rows", na = "null", auto_unbox = TRUE, digits = 4)
 raw_html(
@@ -2682,7 +2688,7 @@ raw_html(
 
 ```{r market-trends, echo=FALSE, results='asis', warning=FALSE, message=FALSE}
 # Prediction-market prices for the Bulls and Mavericks: Polymarket (Gamma API) and Kalshi (public market-data API), both free and keyless.
-# Saved to market_history.csv on every render (scheduled and "Refresh now"; the latest run of each Chicago date wins), one row per
+# Saved to market_history.csv on every render (scheduled and "Refresh now") until the day's first NBA game tips off, one row per
 # source / market / team (/ win threshold). price = % chance; liq = Polymarket liquidity in dollars, Kalshi open interest in contracts.
 # Neither site keeps history for us, so each chart starts the day it was first saved.
 MK_TEAMS <- c("Chicago Bulls" = "CHI", "Dallas Mavericks" = "DAL")
@@ -2763,14 +2769,18 @@ tryCatch({
 mk_hist <- if (file.exists(mk_file)) read.csv(mk_file, stringsAsFactors = FALSE) else
   data.frame(date = character(), source = character(), market = character(), team = character(), line = numeric(),
              price = numeric(), liq = numeric(), bid = numeric(), ask = numeric(), stringsAsFactors = FALSE)
+mk_save <- mk_hist   # what the file keeps: once a game has tipped off, a source's pre-game prices stay; the chart's today point is live
 for (src in c("polymarket", "kalshi")) {
   got <- if (src == "polymarket") pm_today else kalshi_today
   if (is.null(got) || nrow(got) == 0) next   # a failed source keeps whatever it already saved today
   got <- got %>% mutate(date = as.character(today), .before = 1) %>% select(all_of(mk_cols)) %>% mutate(across(c(line, price, liq, bid, ask), ~ round(.x, 3)))
-  mk_hist <- bind_rows(mk_hist %>% filter(!(date == as.character(today) & source == src)), got)
+  swap_today <- function(h) bind_rows(h %>% filter(!(date == as.character(today) & source == src)), got)
+  mk_hist <- swap_today(mk_hist)
+  if (!(games_started_today && any(mk_save$date == as.character(today) & mk_save$source == src))) mk_save <- swap_today(mk_save)
 }
 mk_hist <- mk_hist %>% arrange(date, source, market, team, line)
-if (nrow(mk_hist) > 0) write.csv(mk_hist, mk_file, row.names = FALSE, na = "")
+mk_save <- mk_save %>% arrange(date, source, market, team, line)
+if (nrow(mk_save) > 0) write.csv(mk_save, mk_file, row.names = FALSE, na = "")
 mk_json <- jsonlite::toJSON(list(teams = names(MK_TEAMS), rows = mk_hist), dataframe = "rows", na = "null", auto_unbox = TRUE, digits = 4)
 raw_html(
   "<details class=\"sk-fold\"><summary>Bulls &amp; Mavs: prediction markets<small>Polymarket and Kalshi prices over time</small></summary><div class=\"sk-inner\">",
