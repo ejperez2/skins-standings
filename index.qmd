@@ -1601,6 +1601,11 @@ current_standings <- player_scores %>%
          model_talent_sd = talent_sd_best,
          model_rho = rho_best, model_rho_in_use = rho_eff)
 
+# Has today's first game tipped off? Without a schedule, assume so from noon Central (the earliest usual tip-off)
+games_started_today <- if (is.null(nba_schedule)) as.POSIXlt(Sys.time(), tz = "America/Chicago")$hour >= 12 else
+  any(nba_schedule$date_et == today & !nba_schedule$status %in% c("STATUS_POSTPONED", "STATUS_CANCELED") &
+        as.POSIXct(nba_schedule$date_utc, format = "%Y-%m-%dT%H:%MZ", tz = "UTC") <= Sys.time(), na.rm = TRUE)
+
 # Pre-draft: keep the old history untouched (player-level history needs the draft)
 if(!draft_complete) {
   history <- if(file.exists(history_file)) {
@@ -1618,10 +1623,13 @@ if(!draft_complete) {
     history$max_projection <- NA
   }
   
-  # Remove today's data if it exists (keep only last render per day)
-  history <- history %>%
-    filter(date != today) %>%
-    bind_rows(current_standings)
+  # Each day keeps its last render before that day's first game (whole season rebuilt this way 2026-12-31,
+  # analysis/pregame_history.py). Once a game has tipped off, the saved row stays; the page still shows live numbers.
+  if (!(games_started_today && any(history$date == today))) {
+    history <- history %>%
+      filter(date != today) %>%
+      bind_rows(current_standings)
+  }
 } else {
   # Create new history file
   history <- current_standings
@@ -1803,7 +1811,8 @@ knitr::opts_chunk$set(eval = draft_complete)
 ```{r season-charts, echo=FALSE, results='asis'}
 # Interactive charts (drawn in the browser from standings_history.csv, embedded below as JSON)
 for (col in c("win_prob", "win_prob_kalshi", "win_prob_best", "win_prob_cautious", "range_lo", "range_hi", "max_projection", "opta", "darko", "dnt", "crafted", "bayes", "kalshi")) if (!col %in% names(history)) history[[col]] <- NA_real_
-chart_hist <- history %>%
+# Past days are the saved pre-game rows; today's point is this render, so it stays live during games
+chart_hist <- (if (draft_complete) bind_rows(history %>% filter(date != today), current_standings) else history) %>%
   filter(player %in% PLAYERS) %>%
   arrange(date, player) %>%
   transmute(d = format(date, "%Y-%m-%d"), p = player, sk = actual_skins, pct = skins_pct, pace = pct_projected,
@@ -3274,7 +3283,7 @@ raw_html(
       get: function (r, o, row) { if (!(r.pct > 0)) return null; return pctGap ? r.pct - avgOf(row, "pct") : r.pct; }, games: function () { return true; },
       zero: function () { return pctGap; },
       fmt: function (v) { return pctGap ? (v > 0 ? "+" : "") + (100 * v).toFixed(1) + " pts" : (100 * v).toFixed(1) + "%"; } },
-    win: { ttl: "Chance to win", dsc: function () { return "From " + D.sims.toLocaleString() + " simulated seasons each day." + (oddsView === "kal" ? " Kalshi: each team's projected wins and range of outcomes come from Kalshi's prices." : oddsView === "caut" ? " Cautious: wider uncertainty that gives the players behind extra credit." : " Best guess: uncertainty set to what 24 past seasons showed, with no extra credit for anyone."); },
+    win: { ttl: "Chance to win", dsc: function () { return "From " + D.sims.toLocaleString() + " simulated seasons each day." + (oddsView === "kal" ? " Kalshi: each team's projected wins and range of outcomes come from Kalshi's prices." : oddsView === "caut" ? " Cautious: wider uncertainty that gives the players behind extra credit." : ""); },
       get: function (r) { return oddsView === "kal" ? r.wink : oddsView === "caut" ? r.winc : (r.winb != null ? r.winb : r.win); }, dom: [0, 1], ticks: [0, .25, .5, .75, 1],
       fmt: function (v) { return Math.round(100 * v) + "%"; } }
   };

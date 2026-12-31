@@ -400,7 +400,10 @@ The W/L pick for each team is **hardcoded** in the `draft_data` tibble and store
 #### standings_history.csv
 - **Purpose**: Time series data for charts
 - **Columns**: player, actual_skins, skins_pct, pct_projected, weighted_average, vegas_consensus, team_rankings, espn_bpi, cbs_sports, basketball_reference, projection_average, max_projection, date
-- **Updates**: Once per day (removes existing data for current date before appending)
+- **Updates**: Every run before the day's first tip-off replaces the day's rows; once a game has started they stay, so each
+  day holds the last numbers from before its games (the page's charts still draw today's point live). If no run landed
+  before tip-off, the day's first run is kept. Oct 20 - Dec 30, 2026 was rebuilt this way from git history on Dec 31
+  (`analysis/pregame_history.py`); `forecast_log.csv` still has every published run
 - **Special**: Includes zero starting point (day before first games) for clean chart visualization
 
 #### team_vegas_history.csv
@@ -1119,7 +1122,7 @@ steps ran and that the cache hasn't been evicted (Actions → Caches).
 **Diagnosis**: search the Render step log for `scraping failed` (e.g. `Dunks & Threes scraping failed: Forbidden
 (HTTP 403)`). Check the site from outside GitHub with `curl -A "<user agent>" <url>` and look at its `robots.txt`.
 
-**Notes**: `standings_history.csv` replaces today's rows on every run, so the table recovers on the next successful
+**Notes**: `standings_history.csv` replaces today's rows on every run before the day's first game, so the table recovers on the next successful
 run. `team_projection_history.csv` takes one snapshot per day (first run at/after 5 AM Central), so a snapshot taken
 while a source was failing keeps `NA` for that day until it is backfilled by hand.
 
