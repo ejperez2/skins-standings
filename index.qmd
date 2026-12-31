@@ -1715,15 +1715,15 @@ raw_html(
   "<dt>Skins % 2023-26</dt><dd><b>58%, 62%, 59%, 59%</b></dd>",
   "<dt>Winner's skins %</dt><dd><b>61%, 68%, 65%, 66%</b> (6-player leagues; with 3 players each roster is a third of the league, so expect this year's winner to finish with a lower %)</dd>",
   "<dt>Skins % projection</dt><dd>Each team's current skins % &times; 82, added up: where a player finishes if every team keeps its current rate.</dd>",
-  sprintf("<dt>Weighted avg</dt><dd>Now Vegas %.0f%%, TR %.0f%%, ESPN %.0f%%, CBS %.0f%%. The weights are set for each fifth of the season from how accurate each source was in that fifth of the last three seasons, pulled toward equal weights because three seasons are too few to trust bigger differences; they turned out close to equal at every stage. A missing source is re-weighted away. A team with no sportsbook line that day keeps its previous day's Vegas line.%s</dd>",
+  sprintf("<dt>Weighted avg</dt><dd>Now Vegas %.0f%%, TR %.0f%%, ESPN %.0f%%, CBS %.0f%%.%s</dd>",
           100 * WEIGHTS[["vegas"]], 100 * WEIGHTS[["tr"]], 100 * WEIGHTS[["espn"]], 100 * WEIGHTS[["cbs"]],
           if (vegas_frozen) sprintf(" <b>No Vegas line has moved in %d+ days (stale feed), so Vegas is left out until lines update.</b>", VEGAS_FREEZE_DAYS)
           else if (vegas_carried > 0) sprintf(" Today %d team(s) use the previous day's line.", vegas_carried) else ""),
   "<dt>BB-Ref, Opta, DARKO, D&amp;T, Crafted, bayesRatings, Kalshi</dt><dd>Shown and graded for accuracy but not in the weighted average. Opta (The Analyst), DARKO, Dunks &amp; Threes, Crafted NBA, bayesRatings (added Dec 25) and Kalshi (added Dec 27, earlier days rebuilt from its public price history) are on trial in 2026-27 and may join the blend next season if they prove accurate. Kalshi is a prediction market: its number is the win total its prices give a 50% chance of beating, so like Vegas it is a betting market, not a model.</dd>",
   sprintf(paste0("<dt>Chance to win</dt><dd>%s simulated seasons around the weighted average. It narrows as more games are played. ",
                  "Uncertainty is based on %s. %s The spread combines game-to-game luck in the games left ",
-                 "and the chance the projection misjudges the team (currently %.1f wins over a full season, shrinking as games are played); ",
-                 "player totals are then summed across their %d teams. Teams on the same roster can miss together, ",
+                 "and the chance the projection misjudges the team (currently %.1f wins over a full season, shrinking as games are played). ",
+                 "Teams on the same roster can miss together, ",
                  "as they did last season: roster correlation %s, applied from opening night (%.2f in use now). ",
                  "The Cautious view uses %.1f wins and correlation %.2f instead, which gives the players behind extra credit. ",
                  "The Kalshi view takes each team's projected wins and its range of outcomes from Kalshi's win-total market. It keeps the Best guess schedule and its assumption that one player's teams tend to miss together.</dd>"),
@@ -1733,7 +1733,7 @@ raw_html(
                                                       "with a home-court edge, and every game has one winner and one loser."), sched_note)
           else sprintf(paste0("Each simulated season draws every team's final wins around its weighted-average projection, then adjusts ",
                               "them so the league total is 1,230 wins (fallback: %s)."), sched_note),
-          talent_sd_best, TEAMS_PER_PLAYER, rho_note, rho_eff, talent_sd_now, rho_now),
+          talent_sd_best, rho_note, rho_eff, talent_sd_now, rho_now),
   "</dl></div></details>"
 )
 ```
@@ -1940,19 +1940,13 @@ if (!is.null(uncertainty)) {
       if (!is.null(views$caut)) "<button type=\"button\" data-v=\"caut\" aria-pressed=\"false\">Cautious</button>" else "",
       if (!is.null(views$kal)) "<button type=\"button\" data-v=\"kal\" aria-pressed=\"false\">Kalshi</button>" else "",
       "</span></div>") else "",
-    "<div data-cwv=\"now\">", cw_view(views$now),
-    "<p class=\"sk-note\">Best guess (the default): uncertainty set to what 24 past NBA seasons actually showed, with no extra credit ",
-    "for anyone. In past seasons replayed with a league shaped like ours, this setting's odds matched how often leaders actually won ",
-    "more closely than the cautious ones did.</p></div>",
+    "<div data-cwv=\"now\">", cw_view(views$now), "</div>",
     if (!is.null(views$caut)) paste0(
-      "<div data-cwv=\"caut\" hidden>", cw_view(views$caut),
-      "<p class=\"sk-note\">Cautious (the default until Nov 25): same projections with wider uncertainty, built to give the players who are behind ",
-      "extra credit, so the leader's number is on the low side. In past seasons replayed with a league shaped like ours it gave the leader ",
-      "61% after 13 games, and the leader won 78% of the time.</p></div>") else "",
+      "<div data-cwv=\"caut\" hidden>", cw_view(views$caut), "</div>") else "",
     if (!is.null(views$kal)) paste0(
       "<div data-cwv=\"kal\" hidden>", cw_view(views$kal),
-      "<p class=\"sk-note\">Kalshi: each team's projected wins and its range of outcomes come from Kalshi's win-total market instead of our ",
-      "sources and settings. The remaining schedule, and the assumption that one player's teams tend to miss together, are the same as in Best guess. ",
+      "<p class=\"sk-note\">Kalshi: each team's projected wins and its range of outcomes come from Kalshi's win-total market. ",
+      "The remaining schedule, and the assumption that one player's teams tend to miss together, are the same as in Best guess. ",
       "A team without usable prices today keeps its last ones, updated for games played since.</p></div>") else "",
     sprintf("<p class=\"sk-note\">Projected final skins: dot = projection, thick bar = 1-in-2 range, thin bar = 4-in-5 range, from %s simulated seasons.</p>",
             format(N_SIMS, big.mark = ","))
@@ -2464,9 +2458,7 @@ if (file.exists(past_file)) {
     "Vegas's \"all four seasons\" line covers three; the 2023-24 to 2025-26 view compares every source on those same three. ",
     "Vegas lines also stopped moving late in past seasons (2025-26: from Mar 17), which is why its error flattens or climbs at the end.</p>",
     "<p>2022-23 had 5 players with 6 teams each; later seasons 6 players with 5 teams. Source avg is the plain mean of that season's tracked sources. ",
-    "Weighted avg (2025-26 only) is that season's own weighted average. Current pace is each player's skins rate so far times 82 games per team. ",
-    "numberFire, FiveThirtyEight and Pythagorean show only in the seasons they were tracked. Season share is team games played out of all teams x 82. ",
-    "Made by <code>analysis/past_accuracy/accuracy_by_stage.py</code>.</p></details>",
+    "Weighted avg (2025-26 only) is that season's own weighted average. Current pace is each player's skins rate so far times 82 games per team.</p></details>",
     "</div><script type=\"application/json\" id=\"sk-past-data\">", past_json, "</script>",
     "<script type=\"application/json\" id=\"sk-past-cal\">", past_cal_json, "</script>")
 }
@@ -2555,7 +2547,6 @@ if (is.null(lp)) {
     "<div class=\"sk-cttl\" style=\"margin-top:12px\">Past seasons: running number minus final (points)</div>",
     "<div class=\"sk-plot\" id=\"sk-lo-b\"></div></div>",
     "<script type=\"application/json\" id=\"sk-lo-data\">", lo_json, "</script>")
-  lp_p("Moneylines are the market's pre-game view; games still in progress are left out. Early in a season the running number swings a lot (a few points in the first few weeks), so read the table as a range, not a forecast.")
 }
 ```
 
@@ -2785,8 +2776,7 @@ raw_html(
   "<details class=\"sk-more\"><summary>About these numbers</summary><p class=\"sk-note\">Prices are the market's chance of Yes, in percent. ",
   "Polymarket (<a href=\"https://polymarket.com/sports/nba\">polymarket.com</a>) shows its price and the dollars of liquidity in its order book. ",
   "Kalshi (<a href=\"https://kalshi.com/sports/basketball\">kalshi.com</a>) shows the midpoint of the best bid and ask, and its open interest in contracts (each pays $1 if Yes). ",
-  "Thin markets can sit a few points off where a real trade would happen, so read the liquidity line first. ",
-  "\"Seed #10 or better\" means a play-in spot or better. Neither site keeps history for us, so each chart starts the day it was first saved.</p></details>",
+  "Thin markets can sit a few points off where a real trade would happen, so read the liquidity line first.</p></details>",
   "</div></details>",
   "<script type=\"application/json\" id=\"sk-pm-data\">", mk_json, "</script>"
 )
@@ -3284,7 +3274,7 @@ raw_html(
       get: function (r, o, row) { if (!(r.pct > 0)) return null; return pctGap ? r.pct - avgOf(row, "pct") : r.pct; }, games: function () { return true; },
       zero: function () { return pctGap; },
       fmt: function (v) { return pctGap ? (v > 0 ? "+" : "") + (100 * v).toFixed(1) + " pts" : (100 * v).toFixed(1) + "%"; } },
-    win: { ttl: "Chance to win", dsc: function () { return "From " + D.sims.toLocaleString() + " simulated seasons each day. Checked against 24 past seasons; still a forecast." + (oddsView === "kal" ? " Kalshi: each team's projected wins and range of outcomes come from Kalshi's prices. Days before Dec 30 were recalculated this way." : oddsView === "caut" ? " Cautious: wider uncertainty that gives the players behind extra credit (the default until Nov 25)." : " Best guess: uncertainty set to what 24 past seasons showed, with no extra credit for anyone."); },
+    win: { ttl: "Chance to win", dsc: function () { return "From " + D.sims.toLocaleString() + " simulated seasons each day." + (oddsView === "kal" ? " Kalshi: each team's projected wins and range of outcomes come from Kalshi's prices." : oddsView === "caut" ? " Cautious: wider uncertainty that gives the players behind extra credit." : " Best guess: uncertainty set to what 24 past seasons showed, with no extra credit for anyone."); },
       get: function (r) { return oddsView === "kal" ? r.wink : oddsView === "caut" ? r.winc : (r.winb != null ? r.winb : r.win); }, dom: [0, 1], ticks: [0, .25, .5, .75, 1],
       fmt: function (v) { return Math.round(100 * v) + "%"; } }
   };
