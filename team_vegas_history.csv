@@ -74,7 +74,7 @@
 "Atlanta Hawks",46,2026-12-29,TRUE
 "Atlanta Hawks",45.1666666666667,2026-12-30,TRUE
 "Atlanta Hawks",45.1666666666667,2026-12-31,FALSE
-"Atlanta Hawks",45.8333333333333,2027-01-01,TRUE
+"Atlanta Hawks",45.625,2027-01-01,TRUE
 "Boston Celtics",50.000002,2026-10-19,TRUE
 "Boston Celtics",52,2026-10-20,TRUE
 "Boston Celtics",51.875,2026-10-21,TRUE
@@ -149,7 +149,7 @@
 "Boston Celtics",58.3333333333333,2026-12-29,TRUE
 "Boston Celtics",58.3333333333333,2026-12-30,FALSE
 "Boston Celtics",58.375,2026-12-31,TRUE
-"Boston Celtics",58.375,2027-01-01,TRUE
+"Boston Celtics",58.25,2027-01-01,TRUE
 "Brooklyn Nets",24.5,2026-10-18,TRUE
 "Brooklyn Nets",23.9999996666667,2026-10-19,TRUE
 "Brooklyn Nets",24.375,2026-10-20,TRUE
@@ -225,7 +225,7 @@
 "Brooklyn Nets",27.125,2026-12-29,TRUE
 "Brooklyn Nets",27.8333333333333,2026-12-30,TRUE
 "Brooklyn Nets",27.8333333333333,2026-12-31,FALSE
-"Brooklyn Nets",28.1666666666667,2027-01-01,TRUE
+"Brooklyn Nets",28.375,2027-01-01,TRUE
 "Charlotte Hornets",38,2026-10-19,TRUE
 "Charlotte Hornets",37.875,2026-10-20,TRUE
 "Charlotte Hornets",37.875,2026-10-21,TRUE
@@ -600,7 +600,7 @@
 "Denver Nuggets",50,2026-12-29,TRUE
 "Denver Nuggets",50.1666666666667,2026-12-30,TRUE
 "Denver Nuggets",50.1666666666667,2026-12-31,FALSE
-"Denver Nuggets",50.6666666666667,2027-01-01,TRUE
+"Denver Nuggets",50.5,2027-01-01,TRUE
 "Detroit Pistons",49,2026-10-19,TRUE
 "Detroit Pistons",49,2026-10-20,TRUE
 "Detroit Pistons",49.125,2026-10-21,TRUE
@@ -750,7 +750,7 @@
 "Golden State Warriors",43.875,2026-12-29,TRUE
 "Golden State Warriors",43.875,2026-12-30,FALSE
 "Golden State Warriors",43.75,2026-12-31,TRUE
-"Golden State Warriors",43.75,2027-01-01,TRUE
+"Golden State Warriors",43.8,2027-01-01,TRUE
 "Houston Rockets",47.499999,2026-10-19,TRUE
 "Houston Rockets",48.3333333333333,2026-10-20,TRUE
 "Houston Rockets",48.3333333333333,2026-10-21,TRUE
@@ -900,7 +900,7 @@
 "Indiana Pacers",38,2026-12-29,FALSE
 "Indiana Pacers",38.3333333333333,2026-12-30,TRUE
 "Indiana Pacers",38.3333333333333,2026-12-31,FALSE
-"Indiana Pacers",38.1666666666667,2027-01-01,TRUE
+"Indiana Pacers",38.125,2027-01-01,TRUE
 "Los Angeles Clippers",30.5,2026-10-19,TRUE
 "Los Angeles Clippers",28,2026-10-20,TRUE
 "Los Angeles Clippers",28,2026-10-21,TRUE
@@ -1275,7 +1275,7 @@
 "Milwaukee Bucks",19,2026-12-29,TRUE
 "Milwaukee Bucks",19,2026-12-30,TRUE
 "Milwaukee Bucks",19,2026-12-31,FALSE
-"Milwaukee Bucks",18.8333333333333,2027-01-01,TRUE
+"Milwaukee Bucks",18.625,2027-01-01,TRUE
 "Minnesota Timberwolves",48.000001,2026-10-19,TRUE
 "Minnesota Timberwolves",48.3333333333333,2026-10-20,TRUE
 "Minnesota Timberwolves",48.3333333333333,2026-10-21,TRUE
@@ -1350,7 +1350,7 @@
 "Minnesota Timberwolves",51.6666666666667,2026-12-29,TRUE
 "Minnesota Timberwolves",51.8333333333333,2026-12-30,TRUE
 "Minnesota Timberwolves",51.8333333333333,2026-12-31,FALSE
-"Minnesota Timberwolves",51.1666666666667,2027-01-01,TRUE
+"Minnesota Timberwolves",51.375,2027-01-01,TRUE
 "New Orleans Pelicans",28.5,2026-10-19,TRUE
 "New Orleans Pelicans",28.8333333333333,2026-10-20,TRUE
 "New Orleans Pelicans",28.8333333333333,2026-10-21,TRUE
@@ -1500,7 +1500,7 @@
 "New York Knicks",47,2026-12-29,TRUE
 "New York Knicks",47,2026-12-30,FALSE
 "New York Knicks",47,2026-12-31,TRUE
-"New York Knicks",46.3333333333333,2027-01-01,TRUE
+"New York Knicks",46.25,2027-01-01,TRUE
 "Oklahoma City Thunder",61.5,2026-10-18,TRUE
 "Oklahoma City Thunder",61.5,2026-10-19,TRUE
 "Oklahoma City Thunder",62,2026-10-20,TRUE
@@ -1576,7 +1576,7 @@
 "Oklahoma City Thunder",46,2026-12-29,TRUE
 "Oklahoma City Thunder",46.6666666666667,2026-12-30,TRUE
 "Oklahoma City Thunder",46.6666666666667,2026-12-31,FALSE
-"Oklahoma City Thunder",47.6666666666667,2027-01-01,TRUE
+"Oklahoma City Thunder",47.75,2027-01-01,TRUE
 "Orlando Magic",43.999999,2026-10-19,TRUE
 "Orlando Magic",44,2026-10-20,TRUE
 "Orlando Magic",44,2026-10-21,TRUE
@@ -1951,7 +1951,7 @@
 "Sacramento Kings",15.125,2026-12-29,TRUE
 "Sacramento Kings",14.6666666666667,2026-12-30,TRUE
 "Sacramento Kings",14.6666666666667,2026-12-31,FALSE
-"Sacramento Kings",14.1666666666667,2027-01-01,TRUE
+"Sacramento Kings",14.125,2027-01-01,TRUE
 "San Antonio Spurs",60.5,2026-10-19,TRUE
 "San Antonio Spurs",60.5,2026-10-20,TRUE
 "San Antonio Spurs",60.25,2026-10-21,TRUE
@@ -2026,7 +2026,7 @@
 "San Antonio Spurs",62,2026-12-29,TRUE
 "San Antonio Spurs",62.6666666666667,2026-12-30,TRUE
 "San Antonio Spurs",62.6666666666667,2026-12-31,FALSE
-"San Antonio Spurs",63,2027-01-01,TRUE
+"San Antonio Spurs",62.6666666666667,2027-01-01,FALSE
 "Toronto Raptors",45.999999,2026-10-19,TRUE
 "Toronto Raptors",46.6666666666667,2026-10-20,TRUE
 "Toronto Raptors",46.6666666666667,2026-10-21,TRUE
@@ -2252,4 +2252,4 @@
 "Washington Wizards",26,2026-12-29,TRUE
 "Washington Wizards",27,2026-12-30,TRUE
 "Washington Wizards",26.8333333333333,2026-12-31,TRUE
-"Washington Wizards",26.8333333333333,2027-01-01,TRUE
+"Washington Wizards",26.8333333333333,2027-01-01,FALSE

@@ -1285,26 +1285,27 @@
 2026-12-31,"Washington Wizards","mgm",26.5,-115,-105
 2026-12-31,"Washington Wizards","thescore",26.5,-120,-110
 2027-01-01,"Atlanta Hawks","betrivers",45.5,-125,-106
-2027-01-01,"Atlanta Hawks","caesars",44.5,-150,NA
+2027-01-01,"Atlanta Hawks","caesars",45.5,-105,-115
 2027-01-01,"Atlanta Hawks","mgm",45.5,-110,-110
 2027-01-01,"Atlanta Hawks","thescore",45.5,-120,-110
 2027-01-01,"Boston Celtics","betrivers",58.5,-110,-121
-2027-01-01,"Boston Celtics","caesars",58.5,-115,-105
+2027-01-01,"Boston Celtics","caesars",58.5,-110,-110
 2027-01-01,"Boston Celtics","mgm",58.5,-110,-110
 2027-01-01,"Boston Celtics","thescore",58.5,-110,-120
 2027-01-01,"Brooklyn Nets","betrivers",28.5,-106,-125
+2027-01-01,"Brooklyn Nets","caesars",28.5,-115,-105
 2027-01-01,"Brooklyn Nets","mgm",28.5,-110,-110
 2027-01-01,"Brooklyn Nets","thescore",28.5,-110,-120
-2027-01-01,"Charlotte Hornets","betrivers",36.5,115,-155
-2027-01-01,"Charlotte Hornets","caesars",34.5,-150,NA
+2027-01-01,"Charlotte Hornets","betrivers",36.5,135,-182
+2027-01-01,"Charlotte Hornets","caesars",35.5,-130,105
 2027-01-01,"Charlotte Hornets","mgm",35.5,-120,100
 2027-01-01,"Charlotte Hornets","thescore",35.5,-120,-110
 2027-01-01,"Chicago Bulls","betrivers",31.5,-115,-115
-2027-01-01,"Chicago Bulls","caesars",31.5,-130,110
+2027-01-01,"Chicago Bulls","caesars",31.5,-130,105
 2027-01-01,"Chicago Bulls","mgm",32.5,120,-145
 2027-01-01,"Chicago Bulls","thescore",31.5,-115,-115
 2027-01-01,"Cleveland Cavaliers","betrivers",42.5,-132,100
-2027-01-01,"Cleveland Cavaliers","caesars",44.5,145,NA
+2027-01-01,"Cleveland Cavaliers","caesars",42.5,-125,105
 2027-01-01,"Cleveland Cavaliers","mgm",42.5,-120,100
 2027-01-01,"Cleveland Cavaliers","thescore",42.5,-130,100
 2027-01-01,"Dallas Mavericks","betrivers",44.5,-121,-110
@@ -1312,14 +1313,15 @@
 2027-01-01,"Dallas Mavericks","mgm",44.5,-125,105
 2027-01-01,"Dallas Mavericks","thescore",44.5,-125,-105
 2027-01-01,"Denver Nuggets","betrivers",49.5,-167,125
-2027-01-01,"Denver Nuggets","caesars",49.5,-190,NA
+2027-01-01,"Denver Nuggets","caesars",49.5,-150,125
 2027-01-01,"Denver Nuggets","mgm",50.5,-120,100
 2027-01-01,"Denver Nuggets","thescore",50.5,-125,-105
 2027-01-01,"Detroit Pistons","betrivers",50.5,-121,-110
-2027-01-01,"Detroit Pistons","caesars",50.5,-120,100
+2027-01-01,"Detroit Pistons","caesars",50.5,-130,105
 2027-01-01,"Detroit Pistons","mgm",50.5,100,-120
 2027-01-01,"Detroit Pistons","thescore",50.5,-125,-105
 2027-01-01,"Golden State Warriors","betrivers",44.5,105,-139
+2027-01-01,"Golden State Warriors","caesars",44.5,105,-125
 2027-01-01,"Golden State Warriors","draftkings",44.5,-105,-115
 2027-01-01,"Golden State Warriors","mgm",42.5,-130,105
 2027-01-01,"Golden State Warriors","thescore",44.5,105,-135
@@ -1328,43 +1330,47 @@
 2027-01-01,"Houston Rockets","mgm",55.5,100,-120
 2027-01-01,"Houston Rockets","thescore",55.5,-110,-120
 2027-01-01,"Indiana Pacers","betrivers",37.5,-134,101
+2027-01-01,"Indiana Pacers","caesars",37.5,-140,110
 2027-01-01,"Indiana Pacers","mgm",37.5,-130,110
 2027-01-01,"Indiana Pacers","thescore",38.5,-115,-115
 2027-01-01,"Los Angeles Clippers","betrivers",20.5,-106,-125
-2027-01-01,"Los Angeles Clippers","caesars",20.5,105,-130
+2027-01-01,"Los Angeles Clippers","caesars",20.5,110,-140
 2027-01-01,"Los Angeles Clippers","mgm",20.5,-110,-110
 2027-01-01,"Los Angeles Clippers","thescore",20.5,100,-130
 2027-01-01,"Los Angeles Lakers","betrivers",55.5,100,-134
-2027-01-01,"Los Angeles Lakers","caesars",54.5,-130,NA
+2027-01-01,"Los Angeles Lakers","caesars",55.5,105,-130
 2027-01-01,"Los Angeles Lakers","mgm",54.5,-130,110
 2027-01-01,"Los Angeles Lakers","thescore",55.5,100,-130
 2027-01-01,"Memphis Grizzlies","betrivers",45.5,105,-139
-2027-01-01,"Memphis Grizzlies","caesars",45.5,100,-120
+2027-01-01,"Memphis Grizzlies","caesars",44.5,-125,105
 2027-01-01,"Memphis Grizzlies","mgm",45.5,110,-130
 2027-01-01,"Memphis Grizzlies","thescore",44.5,-130,100
 2027-01-01,"Miami Heat","betrivers",47.5,-125,-106
-2027-01-01,"Miami Heat","caesars",49.5,110,NA
+2027-01-01,"Miami Heat","caesars",47.5,-130,105
 2027-01-01,"Miami Heat","mgm",47.5,-120,100
 2027-01-01,"Miami Heat","thescore",47.5,-125,-105
 2027-01-01,"Milwaukee Bucks","betrivers",18.5,-120,-112
+2027-01-01,"Milwaukee Bucks","caesars",18.5,-105,-115
 2027-01-01,"Milwaukee Bucks","mgm",18.5,-120,100
 2027-01-01,"Milwaukee Bucks","thescore",18.5,-115,-115
 2027-01-01,"Minnesota Timberwolves","betrivers",51.5,-106,-125
-2027-01-01,"Minnesota Timberwolves","caesars",54.5,200,NA
+2027-01-01,"Minnesota Timberwolves","caesars",51.5,-115,-105
 2027-01-01,"Minnesota Timberwolves","mgm",51.5,-110,-110
 2027-01-01,"Minnesota Timberwolves","thescore",51.5,-110,-120
 2027-01-01,"New Orleans Pelicans","betrivers",22.5,115,-155
+2027-01-01,"New Orleans Pelicans","caesars",21.5,-130,105
 2027-01-01,"New Orleans Pelicans","mgm",22.5,105,-130
 2027-01-01,"New Orleans Pelicans","thescore",21.5,-130,100
 2027-01-01,"New York Knicks","betrivers",46.5,-106,-125
+2027-01-01,"New York Knicks","caesars",46.5,100,-120
 2027-01-01,"New York Knicks","mgm",46.5,-120,100
 2027-01-01,"New York Knicks","thescore",46.5,-110,-120
 2027-01-01,"Oklahoma City Thunder","betrivers",47.5,-134,100
-2027-01-01,"Oklahoma City Thunder","caesars",49.5,160,NA
+2027-01-01,"Oklahoma City Thunder","caesars",47.5,-130,105
 2027-01-01,"Oklahoma City Thunder","mgm",47.5,-130,105
 2027-01-01,"Oklahoma City Thunder","thescore",46.5,-125,-105
 2027-01-01,"Orlando Magic","betrivers",42.5,-134,100
-2027-01-01,"Orlando Magic","caesars",44.5,150,NA
+2027-01-01,"Orlando Magic","caesars",42.5,-130,105
 2027-01-01,"Orlando Magic","mgm",42.5,-130,105
 2027-01-01,"Orlando Magic","thescore",42.5,-130,100
 2027-01-01,"Philadelphia 76ers","betrivers",50.5,105,-139
@@ -1372,6 +1378,7 @@
 2027-01-01,"Philadelphia 76ers","mgm",49.5,-130,110
 2027-01-01,"Philadelphia 76ers","thescore",50.5,100,-130
 2027-01-01,"Phoenix Suns","betrivers",39.5,-120,-112
+2027-01-01,"Phoenix Suns","caesars",39.5,-110,NA
 2027-01-01,"Phoenix Suns","mgm",40.5,105,-130
 2027-01-01,"Phoenix Suns","thescore",39.5,-115,-115
 2027-01-01,"Portland Trail Blazers","betrivers",46.5,-106,-125
@@ -1379,20 +1386,15 @@
 2027-01-01,"Portland Trail Blazers","mgm",46.5,-105,-115
 2027-01-01,"Portland Trail Blazers","thescore",46.5,-110,-120
 2027-01-01,"Sacramento Kings","betrivers",14.5,100,-132
+2027-01-01,"Sacramento Kings","caesars",14.5,105,-130
 2027-01-01,"Sacramento Kings","mgm",14.5,-110,-110
 2027-01-01,"Sacramento Kings","thescore",14.5,100,-130
-2027-01-01,"San Antonio Spurs","betrivers",62.5,-136,102
 2027-01-01,"San Antonio Spurs","caesars",64.5,175,NA
-2027-01-01,"San Antonio Spurs","mgm",62.5,-120,100
-2027-01-01,"San Antonio Spurs","thescore",62.5,-130,100
 2027-01-01,"Toronto Raptors","betrivers",39.5,-132,100
-2027-01-01,"Toronto Raptors","caesars",39.5,-125,105
+2027-01-01,"Toronto Raptors","caesars",39.5,-130,105
 2027-01-01,"Toronto Raptors","mgm",40.5,110,-130
 2027-01-01,"Toronto Raptors","thescore",39.5,-130,100
 2027-01-01,"Utah Jazz","betrivers",28.5,105,-139
-2027-01-01,"Utah Jazz","caesars",28.5,100,-120
+2027-01-01,"Utah Jazz","caesars",28.5,105,-130
 2027-01-01,"Utah Jazz","mgm",28.5,-110,-110
 2027-01-01,"Utah Jazz","thescore",28.5,-105,-125
-2027-01-01,"Washington Wizards","betrivers",26.5,-115,-115
-2027-01-01,"Washington Wizards","mgm",26.5,-115,-105
-2027-01-01,"Washington Wizards","thescore",26.5,-120,-110
